@@ -1,0 +1,31 @@
+# data, checkpoints, models (regenerate from code / download manually)
+/data/
+/checkpoints/
+/models/
+/runs/
+/outputs/
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.task
+*.onnx
+legacy/fightkit_v0/data_sample/
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+
+# notebooks / editors / OS
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
