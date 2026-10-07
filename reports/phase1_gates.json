@@ -1,0 +1,31 @@
+{
+ "sampled_items": 840,
+ "frames": 513000,
+ "bone_drift_m": 8.958165430283938e-07,
+ "hyperextension_frames": 0,
+ "wrist_speed_m_s": 10.31709342884338,
+ "ankle_speed_m_s": 8.449370552884764,
+ "skate_median_cm_s": 0.0,
+ "skate_ankle_p99_cm_s": 0.0,
+ "skate_ankle_max_cm_s": 10.058685478519896,
+ "skate_toe_median_cm_s": 0.0,
+ "skate_toe_p99_cm_s": 9.581351476854163,
+ "ground_min_y": 0.0,
+ "plant_height_err_m": 0.0044931411535240745,
+ "planted_clipped_frames": 0,
+ "gates": {
+  "bone_drift_m": 0.0001,
+  "hyperextension_frames": 0,
+  "skate_median_cm_s": 2.0,
+  "wrist_speed_m_s": 12.0,
+  "ankle_speed_m_s": 10.0
+ },
+ "pass": {
+  "bone_drift": true,
+  "hyperextension": true,
+  "skate": true,
+  "wrist_speed": true,
+  "ankle_speed": true,
+  "ground": true
+ }
+}

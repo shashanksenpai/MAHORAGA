@@ -1,0 +1,325 @@
+# Fighting styles: priors that each individual fighter samples its own habits from, plus the
+# catalogs of tells and planted weaknesses (ground truth stored with every fighter).
+#
+# combos: [weight, "tech tech ..."]  weights are style priors; each fighter draws its own
+#         Dirichlet-perturbed weights over a random subset, so habits differ per fighter.
+# Techniques flagged `novel` in techniques.yaml are dropped from combos for every split except
+# `novel`. A combo containing a dropped technique is removed whole.
+# reset: weights over what a fighter does after finishing a combo (step_*/pivot/guard/slip/none).
+# defense: per incoming-technique class, [p_react, {response: weight}]. Classes: punch_high,
+#         punch_mid, kick_low, kick_mid, kick_high, close (elbows, knees, clinch).
+# [mean, sd] pairs are Gaussian priors, clipped to the stated bounds in the generator.
+version: 1
+
+tells:   # id = position + 1; each overlay is added to the pose channels just before onset
+  - name: shoulder_dip
+    overlays: [{ch: roll, delta: -0.14}, {ch: pel, delta: [0.0, -0.02, 0.0]}]
+  - name: weight_shift
+    overlays: [{ch: pel, delta: [-0.05, -0.01, 0.03]}]
+  - name: glove_drop
+    overlays: [{ch: hand_lead, delta: [0.0, -0.10, 0.0]}]
+  - name: head_dip
+    overlays: [{ch: head_pitch, delta: 0.25}, {ch: lean, delta: 0.06}]
+tell_lead_frames: [3, 6]      # how early the cue starts before the technique's onset
+tell_prob: [0.5, 0.95]        # per-fighter probability that the cue precedes its technique
+
+weaknesses:   # id = position + 1; behaviour handlers are keyed by name
+  - name: drops_rear_hand_after_cross
+    trigger: cross
+    prob: [0.7, 0.95]
+    drop: [-0.08, -0.20, 0.0]
+    frames: 22
+  - name: never_defends_low_kicks
+    p_react: {kick_low: 0.0}
+  - name: ignores_body_shots
+    p_react: {punch_mid: 0.0, kick_mid: 0.05}
+  - name: retreats_straight_back
+    reset: {step_back: 0.88, guard: 0.06, none: 0.06}
+  - name: predictable_third_strike
+    prob: [0.85, 0.97]
+  - name: slow_recovery_after_kicks
+    rec_scale: [1.5, 1.9]
+    hand_drop: [0.0, -0.12, 0.0]
+
+defaults:
+  idle_frames: [16, 48]        # mean wait between bursts (frames), fighter samples within
+  guard_prob: 0.35             # chance an idle tick is a guard hold
+  counter_prob: 0.30           # chance of an immediate counter after a defence
+  react_frames: [5, 10]        # frames before an incoming attack is noticed
+  range_slack: [0.30, 0.40]    # advance if farther than range + slack, retreat if nearer than range - slack
+  reset: {step_back: 3, step_lead: 2, step_rear: 2, guard: 2, pivot: 1, none: 3}
+  defense:
+    punch_high: [0.30, {slip: 3, block_high: 3, parry: 2, duck: 1.5, lean_back: 2}]
+    punch_mid: [0.25, {block_body: 3, step_back: 1, lean_back: 1}]
+    kick_low: [0.25, {shin_check: 2, step_back: 2}]
+    kick_mid: [0.25, {block_body: 3, step_back: 2, shin_check: 1}]
+    kick_high: [0.25, {block_high: 3, duck: 2, step_back: 1}]
+    close: [0.20, {step_back: 2, guard: 1}]
+  tell_prior: {shoulder_dip: 0.35, weight_shift: 0.25, glove_drop: 0.25, head_dip: 0.20}
+  weakness_prior:
+    drops_rear_hand_after_cross: 0.20
+    never_defends_low_kicks: 0.20
+    ignores_body_shots: 0.12
+    retreats_straight_back: 0.15
+    predictable_third_strike: 0.25
+    slow_recovery_after_kicks: 0.15
+
+styles:
+  - name: boxing_orthodox
+    southpaw: 0.0
+    body: {height: [1.78, 0.07], build: [1.0, 0.07], reach: [1.03, 0.03]}
+    tempo: [1.02, 0.06]
+    range: [1.15, 0.10]
+    idle_frames: [12, 36]
+    guard_prob: 0.55
+    combos:
+      - [5, "jab"]
+      - [3, "jab jab"]
+      - [6, "jab cross"]
+      - [5, "jab jab cross"]
+      - [4, "jab cross lead_hook"]
+      - [3, "jab cross lead_hook cross"]
+      - [3, "lead_hook cross"]
+      - [2, "cross lead_hook"]
+      - [2, "jab rear_body_hook lead_hook"]
+      - [1.5, "lead_uppercut cross"]
+      - [2, "cross"]
+      - [1.5, "jab lead_body_hook"]
+      - [1, "overhand"]
+      - [1, "jab cross lead_hook rear_uppercut"]
+    reset: {step_back: 3, step_lead: 3, step_rear: 2, guard: 3, pivot: 1.5, slip: 1, none: 2}
+    tell_prior: {shoulder_dip: 0.45, glove_drop: 0.35, head_dip: 0.2, weight_shift: 0.15}
+    weakness_prior:
+      drops_rear_hand_after_cross: 0.40
+      never_defends_low_kicks: 0.55
+      slow_recovery_after_kicks: 0.0
+
+  - name: boxing_southpaw
+    southpaw: 1.0
+    body: {height: [1.76, 0.07], build: [1.0, 0.07], reach: [1.03, 0.03]}
+    tempo: [1.00, 0.06]
+    range: [1.12, 0.10]
+    idle_frames: [12, 40]
+    guard_prob: 0.5
+    combos:
+      - [6, "jab"]
+      - [3, "jab jab"]
+      - [5, "jab cross"]
+      - [3, "jab cross lead_hook"]
+      - [4, "cross lead_hook cross"]
+      - [3, "cross"]
+      - [2.5, "jab lead_body_hook cross"]
+      - [2, "lead_hook rear_hook"]
+      - [2, "jab jab cross"]
+      - [1.5, "cross lead_uppercut"]
+      - [1.5, "overhand"]
+      - [1, "jab rear_body_hook"]
+    reset: {step_back: 2, step_lead: 2.5, step_rear: 3, guard: 2, pivot: 2, slip: 1.5, none: 2}
+    tell_prior: {shoulder_dip: 0.30, glove_drop: 0.35, head_dip: 0.25, weight_shift: 0.25}
+    weakness_prior:
+      drops_rear_hand_after_cross: 0.30
+      never_defends_low_kicks: 0.55
+      slow_recovery_after_kicks: 0.0
+
+  - name: muay_thai
+    southpaw: 0.1
+    body: {height: [1.74, 0.07], build: [1.05, 0.07], reach: [1.00, 0.03]}
+    tempo: [0.96, 0.06]
+    range: [1.05, 0.12]
+    idle_frames: [18, 50]
+    guard_prob: 0.55
+    combos:
+      - [4, "teep"]
+      - [3, "rear_teep"]
+      - [5, "low_kick"]
+      - [3, "lead_low_kick"]
+      - [4, "mid_kick"]
+      - [3, "jab cross low_kick"]
+      - [3, "jab cross mid_kick"]
+      - [2, "jab cross lead_hook low_kick"]
+      - [2.5, "teep cross low_kick"]
+      - [2, "elbow_horizontal"]
+      - [1.5, "cross elbow_downward"]
+      - [2.5, "knee_straight"]
+      - [2, "clinch_knee clinch_knee"]
+      - [1.5, "jab cross knee_straight"]
+      - [1.5, "high_kick"]
+    reset: {step_back: 2, step_lead: 1, step_rear: 1, guard: 4, pivot: 1, none: 4}
+    defense:
+      kick_low: [0.65, {shin_check: 5, step_back: 1}]
+      kick_mid: [0.55, {block_body: 4, shin_check: 2, step_back: 1}]
+      kick_high: [0.45, {block_high: 4, duck: 1, step_back: 1}]
+      punch_high: [0.35, {block_high: 4, parry: 1, slip: 1, lean_back: 1}]
+      punch_mid: [0.40, {block_body: 4, step_back: 1}]
+      close: [0.30, {block_body: 2, guard: 1, step_back: 1}]
+    tell_prior: {weight_shift: 0.45, shoulder_dip: 0.2, head_dip: 0.3, glove_drop: 0.1}
+    weakness_prior:
+      drops_rear_hand_after_cross: 0.15
+      never_defends_low_kicks: 0.03
+      slow_recovery_after_kicks: 0.35
+      retreats_straight_back: 0.10
+
+  - name: kickboxing
+    southpaw: 0.15
+    body: {height: [1.79, 0.07], build: [0.97, 0.07], reach: [1.03, 0.03]}
+    tempo: [1.05, 0.06]
+    range: [1.25, 0.12]
+    idle_frames: [12, 38]
+    guard_prob: 0.4
+    combos:
+      - [4, "jab"]
+      - [5, "jab cross"]
+      - [4, "jab cross low_kick"]
+      - [4, "jab cross lead_hook mid_kick"]
+      - [3, "teep cross"]
+      - [3, "jab low_kick"]
+      - [3, "lead_low_kick cross"]
+      - [3, "mid_kick"]
+      - [2.5, "jab cross high_kick"]
+      - [2, "low_kick low_kick"]
+      - [2, "rear_teep jab cross"]
+      - [1.5, "cross lead_hook low_kick"]
+      - [1.5, "side_kick"]
+    reset: {step_back: 2.5, step_lead: 2.5, step_rear: 2.5, guard: 2, pivot: 2, none: 2}
+    defense:
+      kick_low: [0.45, {shin_check: 4, step_back: 2}]
+      kick_mid: [0.40, {block_body: 3, shin_check: 2, step_back: 2}]
+      kick_high: [0.35, {block_high: 3, duck: 2, step_back: 1}]
+    tell_prior: {shoulder_dip: 0.3, weight_shift: 0.3, glove_drop: 0.25, head_dip: 0.2}
+    weakness_prior:
+      slow_recovery_after_kicks: 0.30
+
+  - name: taekwondo
+    southpaw: 0.2
+    body: {height: [1.83, 0.07], build: [0.93, 0.06], reach: [1.02, 0.03]}
+    tempo: [1.08, 0.06]
+    range: [1.55, 0.14]
+    idle_frames: [10, 34]
+    guard_prob: 0.15
+    combos:
+      - [5, "rear_teep"]
+      - [4, "teep"]
+      - [5, "mid_kick"]
+      - [4, "high_kick"]
+      - [3, "mid_kick high_kick"]
+      - [3, "teep mid_kick"]
+      - [3, "side_kick"]
+      - [3, "hook_kick"]
+      - [2.5, "rear_teep high_kick"]
+      - [2, "mid_kick hook_kick"]
+      - [2, "side_kick mid_kick"]
+      - [2, "spinning_back_kick"]
+      - [1.5, "axe_kick"]
+      - [1.5, "mid_kick spinning_back_kick"]
+      - [1, "jab cross"]
+    reset: {step_back: 4, step_lead: 2, step_rear: 2, guard: 0.5, pivot: 1.5, lean_back: 0, none: 2}
+    defense:
+      kick_low: [0.35, {step_back: 3, shin_check: 1}]
+      kick_mid: [0.35, {step_back: 3, block_body: 2, lean_back: 1}]
+      kick_high: [0.35, {step_back: 2, lean_back: 2, duck: 1, block_high: 1}]
+      punch_high: [0.30, {step_back: 2, lean_back: 2, block_high: 1, slip: 1}]
+      punch_mid: [0.25, {step_back: 2, block_body: 1}]
+    tell_prior: {weight_shift: 0.5, head_dip: 0.25, shoulder_dip: 0.15, glove_drop: 0.1}
+    weakness_prior:
+      slow_recovery_after_kicks: 0.45
+      retreats_straight_back: 0.30
+      ignores_body_shots: 0.2
+
+  - name: karate
+    southpaw: 0.12
+    body: {height: [1.72, 0.07], build: [1.0, 0.07], reach: [1.0, 0.03]}
+    tempo: [1.04, 0.06]
+    range: [1.30, 0.12]
+    idle_frames: [16, 46]
+    guard_prob: 0.3
+    combos:
+      - [5, "jab cross"]
+      - [4, "cross"]
+      - [3, "jab"]
+      - [3, "teep"]
+      - [3, "rear_teep"]
+      - [3, "mid_kick"]
+      - [3, "jab cross mid_kick"]
+      - [2.5, "teep cross"]
+      - [2.5, "side_kick"]
+      - [2, "cross elbow_horizontal"]
+      - [2, "jab cross lead_hook"]
+      - [1.5, "axe_kick"]
+      - [1.5, "spinning_backfist"]
+      - [1, "hook_kick"]
+    reset: {step_back: 3, step_lead: 1.5, step_rear: 1.5, guard: 3, pivot: 1, none: 3}
+    tell_prior: {shoulder_dip: 0.3, weight_shift: 0.35, glove_drop: 0.1, head_dip: 0.2}
+    weakness_prior:
+      retreats_straight_back: 0.30
+      drops_rear_hand_after_cross: 0.30
+      predictable_third_strike: 0.2
+
+  - name: mma_striker
+    southpaw: 0.25
+    body: {height: [1.80, 0.08], build: [1.08, 0.08], reach: [1.02, 0.03]}
+    tempo: [1.02, 0.07]
+    range: [1.10, 0.12]
+    idle_frames: [12, 40]
+    guard_prob: 0.35
+    combos:
+      - [4, "jab"]
+      - [5, "jab cross"]
+      - [3, "jab cross lead_hook"]
+      - [3, "jab low_kick"]
+      - [3, "overhand"]
+      - [3, "cross low_kick"]
+      - [2.5, "rear_teep"]
+      - [2.5, "jab cross knee_straight"]
+      - [2, "lead_hook cross"]
+      - [2, "mid_kick"]
+      - [2, "duck cross"]
+      - [1.5, "clinch_knee elbow_downward"]
+      - [1.5, "lead_low_kick cross"]
+      - [1.5, "superman_punch"]
+      - [1, "jab rear_body_hook"]
+    reset: {step_back: 2.5, step_lead: 2, step_rear: 2, guard: 2.5, pivot: 2, slip: 1, none: 2}
+    tell_prior: {shoulder_dip: 0.3, weight_shift: 0.25, glove_drop: 0.2, head_dip: 0.3}
+    weakness_prior:
+      ignores_body_shots: 0.2
+      never_defends_low_kicks: 0.30
+
+  - name: freestyle
+    novel_only: true
+    southpaw: 0.5
+    body: {height: [1.76, 0.09], build: [1.0, 0.10], reach: [1.02, 0.04]}
+    tempo: [1.04, 0.07]
+    range: [1.30, 0.20]
+    idle_frames: [8, 40]
+    guard_prob: 0.1
+    counter_prob: 0.4
+    combos:
+      - [4, "superman_punch"]
+      - [4, "spinning_back_kick"]
+      - [4, "axe_kick"]
+      - [3, "spinning_backfist"]
+      - [3, "hook_kick spinning_back_kick"]
+      - [3, "jab superman_punch"]
+      - [2.5, "teep axe_kick"]
+      - [2.5, "spinning_backfist spinning_back_kick"]
+      - [2, "overhand hook_kick"]
+      - [2, "side_kick spinning_backfist"]
+      - [2, "jab cross axe_kick"]
+      - [2, "superman_punch rear_hook"]
+      - [1.5, "high_kick axe_kick"]
+      - [1.5, "cross lead_low_kick spinning_back_kick"]
+      - [1, "jab"]
+      - [1, "rear_teep"]
+    reset: {step_back: 1, step_lead: 3, step_rear: 3, guard: 0.5, pivot: 3, slip: 1.5, none: 2}
+    tell_prior: {shoulder_dip: 0.2, weight_shift: 0.3, glove_drop: 0.2, head_dip: 0.3}
+
+  - name: random_control      # habitless control: uniform random technique choice, no tells
+    habitless: true
+    southpaw: 0.3
+    body: {height: [1.77, 0.07], build: [1.0, 0.07], reach: [1.02, 0.03]}
+    tempo: [1.0, 0.06]
+    range: [1.25, 0.15]
+    idle_frames: [10, 40]
+    guard_prob: 0.2
+    combos: []
+    tell_prior: {}
+    weakness_prior: {}

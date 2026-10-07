@@ -1,0 +1,628 @@
+# Single source of truth for the technique vocabulary: generator recipes, recognizer labels, sim.
+# Integer id = position in this list. Never reorder; append new techniques at the end.
+#
+# frames:  [startup, active, recovery] at 30 fps, tempo 1.0. startup ends at the first contact
+#          frame, active is the contact window, recovery is the punishable tail.
+# free:    duration is chosen by the timeline (idle, guard); the hold absorbs the slack.
+# reach:   [min, max] centre-to-centre distance (m) at which the technique can hit.
+# damage / stamina: relative sim units (health is 100). damage > 0 marks an attack.
+# trajectory: what defences are keyed on. zone: where an attack lands (high/mid/low).
+# defense: {type, beats: [trajectory], covers: [zone], reduction}. "beats" means the defence
+#          fully avoids that trajectory; "covers" + "reduction" is partial damage absorption.
+# disp/turn: stance change (heading frame m, rad) when the event ends; lead/rear naming means a
+#          southpaw is a pure mirror and labels never swap.
+# motion.keys: channel -> [[tau, value], ...]; tau 0-1 startup, 1-2 active, 2-3 recovery;
+#          "rest" = neutral. Hand/pole values are offsets from the own shoulder (heading frame:
+#          fwd, up, right); off_* are foot offsets from the stance slot; angles in radians.
+#          lateral: channels whose sideways part follows the event's dir (lead|rear).
+# novel:   only ever generated for the novel split.
+version: 1
+techniques:
+  # ---------------------------------------------------------------- movement
+  - {name: idle, category: movement, limb: body, frames: [0, 0, 0], free: true}
+  - name: guard
+    category: movement
+    limb: body
+    frames: [4, 0, 4]
+    free: true
+    motion:
+      keys:
+        hand_lead: [[1, [0.22, 0.17, 0.11]], [2, [0.22, 0.17, 0.11]]]
+        hand_rear: [[1, [0.26, 0.15, -0.10]], [2, [0.26, 0.15, -0.10]]]
+        lean: [[1, 0.08], [2, 0.08]]
+        head_pitch: [[1, 0.15], [2, 0.15]]
+        pel: [[1, [0, -0.02, 0]], [2, [0, -0.02, 0]]]
+  - name: step_fwd
+    category: movement
+    limb: legs
+    frames: [3, 8, 5]
+    stamina: 1
+    disp: [0.36, 0.0]
+    motion: {template: step, lift: 0.07, dip: -0.03}
+  - name: step_back
+    category: movement
+    limb: legs
+    frames: [3, 8, 5]
+    stamina: 1
+    disp: [-0.36, 0.0]
+    motion: {template: step, lift: 0.07, dip: -0.03}
+  - name: step_lead
+    category: movement
+    limb: legs
+    frames: [3, 8, 5]
+    stamina: 1
+    disp: [0.0, -0.32]
+    motion: {template: step, lift: 0.07, dip: -0.03}
+  - name: step_rear
+    category: movement
+    limb: legs
+    frames: [3, 8, 5]
+    stamina: 1
+    disp: [0.0, 0.32]
+    motion: {template: step, lift: 0.07, dip: -0.03}
+  - name: pivot
+    category: movement
+    limb: legs
+    frames: [3, 8, 5]
+    stamina: 1
+    motion: {template: pivot, lift: 0.05, dip: -0.02}
+  - name: slip
+    category: movement
+    limb: body
+    zone: high
+    frames: [5, 6, 6]
+    stamina: 1
+    defense: {type: evade, beats: [straight], covers: [high], reduction: 0.0}
+    motion:
+      lateral: [pel, roll, twist, head_yaw]
+      keys:
+        pel: [[1, [0.02, -0.04, 0.11]], [2, [0.02, -0.04, 0.11]]]
+        roll: [[1, 0.28], [2, 0.28]]
+        twist: [[1, 0.15], [2, 0.15]]
+        lean: [[1, 0.05], [2, 0.05]]
+  - name: duck
+    category: movement
+    limb: body
+    zone: high
+    frames: [6, 8, 7]
+    stamina: 2
+    defense: {type: evade, beats: [hook, round, spin], covers: [high], reduction: 0.0}
+    motion:
+      keys:
+        pel: [[1, [0.05, -0.22, 0]], [2, [0.05, -0.22, 0]]]
+        lean: [[1, 0.55], [2, 0.55]]
+        head_pitch: [[1, -0.25], [2, -0.25]]
+  - name: lean_back
+    category: movement
+    limb: body
+    zone: high
+    frames: [5, 6, 6]
+    stamina: 1
+    defense: {type: evade, beats: [straight, uppercut, hook], covers: [high], reduction: 0.0}
+    motion:
+      keys:
+        pel: [[1, [-0.10, -0.02, 0]], [2, [-0.10, -0.02, 0]]]
+        lean: [[1, -0.45], [2, -0.45]]
+        head_pitch: [[1, 0.10], [2, 0.10]]
+  - name: parry
+    category: movement
+    limb: lead_hand
+    zone: high
+    frames: [3, 2, 5]
+    stamina: 1
+    defense: {type: parry, beats: [straight], covers: [high], reduction: 0.0}
+    motion:
+      keys:
+        hand_lead: [[0.7, [0.38, 0.08, 0.0]], [1.0, [0.44, 0.06, -0.08]], [2.0, [0.44, 0.06, -0.08]], [2.5, [0.34, 0.07, 0.06]]]
+        twist: [[1, -0.10], [2, -0.10]]
+  - name: block_high
+    category: movement
+    limb: arms
+    zone: high
+    frames: [3, 10, 5]
+    stamina: 1
+    defense: {type: block, beats: [], covers: [high], reduction: 0.7}
+    motion:
+      keys:
+        hand_lead: [[1, [0.24, 0.22, 0.08]], [2, [0.24, 0.22, 0.08]]]
+        hand_rear: [[1, [0.26, 0.20, -0.08]], [2, [0.26, 0.20, -0.08]]]
+        pole_lead: [[1, [0.3, -1.0, 0.0]], [2, [0.3, -1.0, 0.0]]]
+        pole_rear: [[1, [0.3, -1.0, 0.0]], [2, [0.3, -1.0, 0.0]]]
+        lean: [[1, 0.20], [2, 0.20]]
+        head_pitch: [[1, 0.20], [2, 0.20]]
+        pel: [[1, [0, -0.04, 0]], [2, [0, -0.04, 0]]]
+  - name: block_body
+    category: movement
+    limb: arms
+    zone: mid
+    frames: [3, 10, 5]
+    stamina: 1
+    defense: {type: block, beats: [], covers: [mid], reduction: 0.6}
+    motion:
+      keys:
+        hand_lead: [[1, [0.16, -0.20, 0.14]], [2, [0.16, -0.20, 0.14]]]
+        hand_rear: [[1, [0.18, -0.24, -0.12]], [2, [0.18, -0.24, -0.12]]]
+        pole_lead: [[1, [-0.8, -0.6, -0.3]], [2, [-0.8, -0.6, -0.3]]]
+        pole_rear: [[1, [-0.8, -0.6, 0.3]], [2, [-0.8, -0.6, 0.3]]]
+        lean: [[1, 0.30], [2, 0.30]]
+        pel: [[1, [0, -0.05, 0]], [2, [0, -0.05, 0]]]
+  - name: shin_check
+    category: movement
+    limb: lead_leg
+    zone: low
+    frames: [6, 9, 6]
+    stamina: 2
+    defense: {type: check, beats: [], covers: [low, mid], reduction: 0.8}
+    motion:
+      keys:
+        lift_lead: [[0.9, 0.38], [1.0, 0.40], [2.0, 0.40], [2.6, 0.10]]
+        off_lead: [[1, [0.10, 0.05]], [2, [0.10, 0.05]], [2.75, [0, 0]]]
+        pel: [[1, [-0.02, 0.01, 0.05]], [2, [-0.02, 0.01, 0.05]]]
+        roll: [[1, 0.10], [2, 0.10]]
+        lean: [[1, -0.05], [2, -0.05]]
+
+  # ---------------------------------------------------------------- punches
+  - name: jab
+    category: punch
+    limb: lead_hand
+    zone: high
+    trajectory: straight
+    frames: [5, 2, 8]
+    min_recovery: 0.55
+    reach: [0.55, 1.25]
+    damage: 3
+    stamina: 2
+    motion:
+      keys:
+        hand_lead: [[0.6, [0.20, 0.07, 0.11]], [1.0, [0.54, 0.04, 0.13]], [2.0, [0.55, 0.04, 0.13]], [2.5, [0.34, 0.07, 0.125]]]
+        twist: [[1, -0.14], [2, -0.14]]
+        hip_yaw: [[1, -0.05], [2, -0.05]]
+        pel: [[1, [0.05, -0.01, 0]], [2, [0.05, -0.01, 0]]]
+        lean: [[1, 0.06], [2, 0.06]]
+  - name: cross
+    category: punch
+    limb: rear_hand
+    zone: high
+    trajectory: straight
+    frames: [6, 2, 10]
+    min_recovery: 0.55
+    reach: [0.55, 1.30]
+    damage: 6
+    stamina: 3
+    motion:
+      keys:
+        hand_rear: [[0.5, [0.30, 0.06, -0.14]], [1.0, [0.52, 0.03, -0.17]], [2.0, [0.53, 0.03, -0.17]], [2.5, [0.38, 0.05, -0.13]]]
+        hand_lead: [[1, [0.26, 0.10, 0.12]], [2, [0.26, 0.10, 0.12]]]
+        hip_yaw: [[1, -0.55], [2, -0.55]]
+        twist: [[1, -0.50], [2, -0.50]]
+        pel: [[1, [0.09, -0.02, 0]], [2, [0.09, -0.02, 0]]]
+        lean: [[1, 0.10], [2, 0.10]]
+        fyaw_rear: [[1, -0.45], [2, -0.45]]
+  - name: lead_hook
+    category: punch
+    limb: lead_hand
+    zone: high
+    trajectory: hook
+    frames: [9, 3, 10]
+    reach: [0.45, 1.00]
+    damage: 7
+    stamina: 3
+    motion:
+      keys:
+        hand_lead: [[0.55, [0.12, 0.10, -0.06]], [1.0, [0.46, 0.10, 0.14]], [2.0, [0.42, 0.09, 0.26]], [2.5, [0.30, 0.08, 0.16]]]
+        pole_lead: [[0.55, [-0.2, 0.0, -1.0]], [1.0, [-0.2, 0.0, -1.0]], [2.0, [-0.2, 0.0, -0.8]]]
+        twist: [[0.55, -0.25], [1.0, 0.55], [2.0, 0.70]]
+        hip_yaw: [[0.55, -0.15], [1.0, 0.40], [2.0, 0.50]]
+        pel: [[1, [0.04, -0.03, 0.04]], [2, [0.04, -0.03, 0.04]]]
+        fyaw_lead: [[1, 0.5], [2, 0.5]]
+  - name: rear_hook
+    category: punch
+    limb: rear_hand
+    zone: high
+    trajectory: hook
+    frames: [11, 3, 12]
+    reach: [0.45, 1.00]
+    damage: 9
+    stamina: 4
+    motion:
+      keys:
+        hand_rear: [[0.6, [0.12, 0.10, 0.06]], [1.0, [0.46, 0.10, -0.14]], [2.0, [0.42, 0.09, -0.28]], [2.5, [0.30, 0.08, -0.16]]]
+        pole_rear: [[0.6, [-0.2, 0.0, 1.0]], [1.0, [-0.2, 0.0, 1.0]], [2.0, [-0.2, 0.0, 0.8]]]
+        twist: [[0.6, 0.30], [1.0, -0.70], [2.0, -0.85]]
+        hip_yaw: [[0.6, 0.15], [1.0, -0.65], [2.0, -0.75]]
+        pel: [[1, [0.06, -0.03, -0.04]], [2, [0.06, -0.03, -0.04]]]
+        lean: [[1, 0.10], [2, 0.10]]
+        fyaw_rear: [[1, -0.7], [2, -0.7]]
+  - name: lead_uppercut
+    category: punch
+    limb: lead_hand
+    zone: high
+    trajectory: uppercut
+    frames: [9, 3, 10]
+    reach: [0.40, 0.95]
+    damage: 6
+    stamina: 3
+    motion:
+      keys:
+        hand_lead: [[0.6, [0.18, -0.20, 0.10]], [1.0, [0.40, 0.20, 0.14]], [2.0, [0.42, 0.24, 0.14]], [2.5, [0.32, 0.10, 0.125]]]
+        pel: [[0.6, [0, -0.09, 0]], [1.0, [0.04, 0.0, 0]], [2.0, [0.04, 0.01, 0]]]
+        twist: [[0.6, -0.20], [1.0, 0.30], [2.0, 0.30]]
+        hip_yaw: [[0.6, -0.10], [1.0, 0.25], [2.0, 0.25]]
+        lean: [[0.6, 0.20], [1.0, 0.05], [2.0, 0.05]]
+  - name: rear_uppercut
+    category: punch
+    limb: rear_hand
+    zone: high
+    trajectory: uppercut
+    frames: [10, 3, 11]
+    reach: [0.40, 0.95]
+    damage: 8
+    stamina: 4
+    motion:
+      keys:
+        hand_rear: [[0.6, [0.20, -0.22, -0.10]], [1.0, [0.42, 0.22, -0.14]], [2.0, [0.44, 0.26, -0.14]], [2.5, [0.34, 0.10, -0.125]]]
+        pel: [[0.6, [0, -0.10, 0]], [1.0, [0.06, 0.0, 0]], [2.0, [0.06, 0.01, 0]]]
+        twist: [[0.6, 0.25], [1.0, -0.45], [2.0, -0.45]]
+        hip_yaw: [[0.6, 0.15], [1.0, -0.40], [2.0, -0.40]]
+        lean: [[0.6, 0.20], [1.0, 0.05], [2.0, 0.05]]
+        fyaw_rear: [[1, -0.4], [2, -0.4]]
+  - name: overhand
+    category: punch
+    limb: rear_hand
+    zone: high
+    trajectory: overhand
+    frames: [12, 3, 12]
+    reach: [0.60, 1.30]
+    damage: 9
+    stamina: 4
+    motion:
+      keys:
+        hand_rear: [[0.6, [0.12, 0.26, -0.05]], [1.0, [0.50, 0.02, -0.14]], [2.0, [0.52, -0.02, -0.16]], [2.5, [0.38, 0.04, -0.13]]]
+        pole_rear: [[0.6, [-0.2, 0.3, 1.0]], [1.0, [-0.2, 0.4, 0.9]], [2.0, [-0.2, 0.2, 0.8]]]
+        twist: [[0.6, 0.30], [1.0, -0.75], [2.0, -0.80]]
+        hip_yaw: [[0.6, 0.20], [1.0, -0.65], [2.0, -0.70]]
+        pel: [[1, [0.08, -0.05, 0]], [2, [0.08, -0.05, 0]]]
+        lean: [[0.6, -0.05], [1.0, 0.30], [2.0, 0.30]]
+        fyaw_rear: [[1, -0.6], [2, -0.6]]
+  - name: lead_body_hook
+    category: punch
+    limb: lead_hand
+    zone: mid
+    trajectory: hook
+    frames: [9, 2, 10]
+    reach: [0.40, 0.95]
+    damage: 6
+    stamina: 3
+    motion:
+      keys:
+        hand_lead: [[0.6, [0.14, -0.12, -0.04]], [1.0, [0.42, -0.32, 0.16]], [2.0, [0.40, -0.32, 0.24]], [2.5, [0.30, -0.10, 0.14]]]
+        pole_lead: [[0.6, [-0.2, -0.3, -1.0]], [1.0, [-0.2, -0.3, -1.0]], [2.0, [-0.2, -0.3, -0.9]]]
+        pel: [[0.6, [0, -0.08, 0]], [1.0, [0.04, -0.12, 0.03]], [2.0, [0.04, -0.12, 0.03]]]
+        lean: [[1, 0.30], [2, 0.30]]
+        twist: [[0.6, -0.20], [1.0, 0.50], [2.0, 0.55]]
+        hip_yaw: [[1, 0.40], [2, 0.45]]
+        fyaw_lead: [[1, 0.5], [2, 0.5]]
+  - name: rear_body_hook
+    category: punch
+    limb: rear_hand
+    zone: mid
+    trajectory: hook
+    frames: [10, 2, 11]
+    reach: [0.40, 0.95]
+    damage: 8
+    stamina: 4
+    motion:
+      keys:
+        hand_rear: [[0.6, [0.16, -0.14, 0.04]], [1.0, [0.42, -0.34, -0.16]], [2.0, [0.40, -0.34, -0.24]], [2.5, [0.32, -0.10, -0.14]]]
+        pole_rear: [[0.6, [-0.2, -0.3, 1.0]], [1.0, [-0.2, -0.3, 1.0]], [2.0, [-0.2, -0.3, 0.9]]]
+        pel: [[0.6, [0, -0.09, 0]], [1.0, [0.05, -0.13, -0.03]], [2.0, [0.05, -0.13, -0.03]]]
+        lean: [[1, 0.32], [2, 0.32]]
+        twist: [[0.6, 0.25], [1.0, -0.65], [2.0, -0.70]]
+        hip_yaw: [[1, -0.55], [2, -0.60]]
+        fyaw_rear: [[1, -0.6], [2, -0.6]]
+  - name: superman_punch
+    category: punch
+    limb: rear_hand
+    zone: high
+    trajectory: straight
+    frames: [12, 4, 14]
+    reach: [1.00, 2.00]
+    damage: 8
+    stamina: 6
+    disp: [0.70, 0.0]
+    novel: true
+    motion:
+      keys:
+        w_root: [[0, 0], [0.6, 0], [1.0, 0.5], [1.8, 1], [3, 1]]
+        w_lead: [[0, 0], [0.6, 0], [1.0, 0.5], [1.8, 1], [3, 1]]
+        w_rear: [[0, 0], [0.6, 0], [1.0, 0.5], [1.8, 1], [3, 1]]
+        lift_lead: [[0, 0], [0.3, 0], [0.55, 0.05], [1.0, 0.22], [1.5, 0.24], [1.95, 0.02], [2.0, 0], [3, 0]]
+        lift_rear: [[0, 0], [0.3, 0], [0.55, 0.05], [1.0, 0.30], [1.5, 0.30], [1.95, 0.02], [2.0, 0], [3, 0]]
+        off_rear: [[0.5, [0, 0]], [1.0, [-0.12, 0.0]], [1.5, [-0.12, 0.0]], [1.95, [0, 0]], [2.75, [0, 0]]]
+        pel: [[0.5, [0, -0.07, 0]], [1.0, [0, 0.14, 0]], [1.5, [0, 0.15, 0]], [2.0, [0, -0.06, 0]]]
+        hand_rear: [[0.6, [0.25, 0.10, -0.12]], [1.0, [0.52, 0.06, -0.16]], [2.0, [0.52, 0.06, -0.16]], [2.7, [0.36, 0.05, -0.13]]]
+        hand_lead: [[0.6, [0.15, 0.12, 0.12]], [1.0, [0.12, 0.10, 0.14]], [2.0, [0.12, 0.10, 0.14]]]
+        lean: [[1, 0.45], [2, 0.40]]
+        twist: [[1, -0.60], [2, -0.60]]
+        hip_yaw: [[1, -0.50], [2, -0.50]]
+  - name: spinning_backfist
+    category: punch
+    limb: rear_hand
+    zone: high
+    trajectory: spin
+    frames: [13, 2, 12]
+    reach: [0.70, 1.30]
+    damage: 8
+    stamina: 5
+    motion:
+      keys:
+        hip_yaw: [[0, 0], [0.4, 0.5], [0.75, 3.14], [1.0, 5.6], [2.0, 6.28], [3, 6.28]]
+        fyaw_lead: [[0, 0], [0.4, 0.5], [0.75, 3.14], [1.0, 5.6], [2.0, 6.28], [3, 6.28]]
+        fyaw_rear: [[0, 0], [0.4, 0.5], [0.75, 3.14], [1.0, 5.6], [2.0, 6.28], [3, 6.28]]
+        head_yaw: [[0, 0], [0.4, -0.28], [0.75, -1.73], [1.0, -3.08], [2.0, -3.45], [3, -3.45]]
+        twist: [[0.4, 0.3], [1.0, -0.2], [2.0, -0.2]]
+        hand_rear: [[0.6, [0.15, 0.10, -0.20]], [0.9, [0.30, 0.08, -0.30]], [1.0, [0.46, 0.10, -0.36]], [2.0, [0.48, 0.10, -0.30]], [2.6, [0.34, 0.06, -0.13]]]
+        pole_rear: [[0.6, [-0.2, -0.5, 1.0]], [1.0, [-0.2, -0.2, 1.0]], [2.0, [-0.2, -0.2, 1.0]]]
+        pel: [[0.4, [0, -0.04, 0]], [1.0, [0.04, -0.02, 0]], [2.0, [0.04, -0.02, 0]]]
+
+  # ---------------------------------------------------------------- kicks
+  - name: teep
+    category: kick
+    limb: lead_leg
+    zone: mid
+    trajectory: push
+    frames: [8, 3, 9]
+    reach: [0.80, 1.45]
+    damage: 4
+    stamina: 3
+    motion:
+      keys:
+        lift_lead: [[0.6, 0.42], [1.0, 0.62], [2.0, 0.62], [2.5, 0.30]]
+        off_lead: [[0.6, [0.12, 0.0]], [1.0, [0.46, 0.0]], [2.0, [0.46, 0.0]], [2.5, [0.20, 0.0]], [2.75, [0, 0]]]
+        fpitch_lead: [[1, -0.9], [2, -0.9]]
+        pel: [[1, [-0.05, 0.02, 0.04]], [2, [-0.05, 0.02, 0.04]]]
+        lean: [[1, -0.22], [2, -0.22]]
+        twist: [[1, -0.10], [2, -0.10]]
+  - name: rear_teep
+    category: kick
+    limb: rear_leg
+    zone: mid
+    trajectory: push
+    frames: [11, 3, 11]
+    reach: [0.80, 1.50]
+    damage: 5
+    stamina: 3
+    motion:
+      keys:
+        lift_rear: [[0.7, 0.45], [1.0, 0.62], [2.0, 0.62], [2.6, 0.30]]
+        off_rear: [[0.7, [0.35, 0.0]], [1.0, [0.84, 0.0]], [2.0, [0.84, 0.0]], [2.4, [0.45, 0.0]], [2.75, [0, 0]]]
+        fpitch_rear: [[1, -0.9], [2, -0.9]]
+        pel: [[1, [0.06, 0.02, -0.05]], [2, [0.06, 0.02, -0.05]]]
+        lean: [[1, -0.20], [2, -0.20]]
+        hip_yaw: [[1, -0.30], [2, -0.30]]
+  - name: low_kick
+    category: kick
+    limb: rear_leg
+    zone: low
+    trajectory: round
+    frames: [11, 3, 13]
+    reach: [0.70, 1.50]
+    damage: 7
+    stamina: 4
+    motion:
+      keys:
+        off_rear: [[0.55, [-0.05, 0.22]], [1.0, [0.62, -0.10]], [2.0, [0.72, -0.26]], [2.5, [0.30, 0.06]], [2.75, [0, 0]]]
+        lift_rear: [[0.55, 0.20], [1.0, 0.26], [2.0, 0.26], [2.5, 0.08]]
+        hip_yaw: [[0.55, 0.25], [1.0, -0.85], [2.0, -1.00]]
+        twist: [[0.55, 0.30], [1.0, -0.40], [2.0, -0.50]]
+        lean: [[1, -0.12], [2, -0.12]]
+        pel: [[0.55, [-0.03, 0, 0.03]], [1.0, [0.02, 0, -0.04]], [2.0, [0.02, 0, -0.04]]]
+        fyaw_lead: [[1, -0.85], [2, -1.0]]
+        hand_rear: [[0.55, [0.20, 0.08, -0.20]], [1.0, [0.10, 0.10, -0.30]], [2.0, [0.10, 0.10, -0.30]]]
+        hand_lead: [[1, [0.22, 0.15, 0.11]], [2, [0.22, 0.15, 0.11]]]
+  - name: lead_low_kick
+    category: kick
+    limb: lead_leg
+    zone: low
+    trajectory: round
+    frames: [10, 3, 12]
+    reach: [0.70, 1.40]
+    damage: 5
+    stamina: 3
+    motion:
+      keys:
+        off_lead: [[0.55, [-0.10, -0.20]], [1.0, [0.45, 0.05]], [2.0, [0.52, 0.26]], [2.5, [0.15, -0.05]], [2.75, [0, 0]]]
+        lift_lead: [[0.55, 0.18], [1.0, 0.24], [2.0, 0.24], [2.5, 0.08]]
+        hip_yaw: [[0.55, -0.25], [1.0, 0.70], [2.0, 0.85]]
+        twist: [[0.55, -0.30], [1.0, 0.35], [2.0, 0.45]]
+        lean: [[1, -0.10], [2, -0.10]]
+        fyaw_rear: [[1, 0.70], [2, 0.85]]
+  - name: mid_kick
+    category: kick
+    limb: rear_leg
+    zone: mid
+    trajectory: round
+    frames: [14, 3, 14]
+    reach: [0.70, 1.50]
+    damage: 8
+    stamina: 5
+    motion:
+      keys:
+        off_rear: [[0.55, [-0.05, 0.22]], [1.0, [0.62, -0.10]], [2.0, [0.70, -0.26]], [2.5, [0.30, 0.06]], [2.75, [0, 0]]]
+        lift_rear: [[0.55, 0.30], [1.0, 0.58], [2.0, 0.58], [2.5, 0.15]]
+        hip_yaw: [[0.55, 0.30], [1.0, -1.00], [2.0, -1.15]]
+        twist: [[0.55, 0.30], [1.0, -0.45], [2.0, -0.55]]
+        lean: [[1, -0.25], [2, -0.28]]
+        roll: [[1, 0.18], [2, 0.18]]
+        pel: [[1, [0, 0.03, -0.05]], [2, [0, 0.03, -0.05]]]
+        fyaw_lead: [[1, -1.0], [2, -1.15]]
+        hand_rear: [[0.55, [0.20, 0.08, -0.20]], [1.0, [0.10, 0.12, -0.30]], [2.0, [0.10, 0.12, -0.30]]]
+        hand_lead: [[1, [0.22, 0.15, 0.11]], [2, [0.22, 0.15, 0.11]]]
+  - name: high_kick
+    category: kick
+    limb: rear_leg
+    zone: high
+    trajectory: round
+    frames: [17, 3, 15]
+    reach: [0.80, 1.60]
+    damage: 11
+    stamina: 6
+    motion:
+      keys:
+        off_rear: [[0.55, [-0.05, 0.25]], [1.0, [0.60, -0.12]], [2.0, [0.68, -0.28]], [2.5, [0.25, 0.05]], [2.75, [0, 0]]]
+        lift_rear: [[0.55, 0.45], [1.0, 1.15], [2.0, 1.20], [2.5, 0.35]]
+        hip_yaw: [[0.55, 0.30], [1.0, -1.15], [2.0, -1.30]]
+        lean: [[0.55, -0.10], [1.0, -0.38], [2.0, -0.40]]
+        roll: [[1.0, 0.25], [2.0, 0.28]]
+        pel: [[1.0, [0, 0.07, -0.05]], [2.0, [0, 0.07, -0.05]]]
+        fyaw_lead: [[1.0, -1.15], [2.0, -1.30]]
+        hand_rear: [[0.55, [0.20, 0.08, -0.20]], [1.0, [0.10, 0.12, -0.32]], [2.0, [0.10, 0.12, -0.32]]]
+        hand_lead: [[1, [0.20, 0.18, 0.11]], [2, [0.20, 0.18, 0.11]]]
+  - name: side_kick
+    category: kick
+    limb: lead_leg
+    zone: mid
+    trajectory: push
+    frames: [10, 3, 12]
+    reach: [0.90, 1.55]
+    damage: 7
+    stamina: 5
+    motion:
+      keys:
+        lift_lead: [[0.55, 0.50], [1.0, 0.80], [2.0, 0.80], [2.5, 0.35]]
+        off_lead: [[0.55, [0.10, 0.05]], [1.0, [0.62, 0.12]], [2.0, [0.62, 0.12]], [2.5, [0.25, 0.05]], [2.75, [0, 0]]]
+        hip_yaw: [[1, 0.90], [2, 0.90]]
+        fyaw_rear: [[1, 0.90], [2, 0.90]]
+        fpitch_lead: [[1, -0.6], [2, -0.6]]
+        lean: [[1, -0.20], [2, -0.20]]
+        pel: [[1, [-0.04, 0.02, 0.05]], [2, [-0.04, 0.02, 0.05]]]
+  - name: hook_kick
+    category: kick
+    limb: rear_leg
+    zone: high
+    trajectory: hook_kick
+    frames: [17, 3, 14]
+    reach: [0.80, 1.50]
+    damage: 9
+    stamina: 6
+    motion:
+      keys:
+        off_rear: [[0.55, [0.0, 0.20]], [1.0, [0.72, 0.10]], [2.0, [0.50, -0.28]], [2.5, [0.20, 0.05]], [2.75, [0, 0]]]
+        lift_rear: [[0.55, 0.50], [1.0, 1.05], [2.0, 1.10], [2.5, 0.40]]
+        hip_yaw: [[0.55, 0.20], [1.0, -0.70], [2.0, -1.20]]
+        lean: [[1.0, -0.30], [2.0, -0.35]]
+        roll: [[1, 0.20], [2, 0.20]]
+        fyaw_lead: [[1.0, -0.70], [2.0, -1.20]]
+        pel: [[1, [0, 0.06, -0.04]], [2, [0, 0.06, -0.04]]]
+  - name: spinning_back_kick
+    category: kick
+    limb: rear_leg
+    zone: mid
+    trajectory: spin
+    frames: [24, 3, 15]
+    reach: [0.90, 1.60]
+    damage: 12
+    stamina: 7
+    novel: true
+    motion:
+      keys:
+        hip_yaw: [[0, 0], [0.4, 1.0], [0.8, 2.7], [1.0, 3.3], [2.0, 3.3], [2.5, 5.0], [3, 6.28]]
+        fyaw_lead: [[0, 0], [0.4, 1.0], [0.8, 2.7], [1.0, 3.3], [2.0, 3.3], [2.5, 5.0], [3, 6.28]]
+        head_yaw: [[0, 0], [0.4, -0.55], [0.8, -1.49], [1.0, -1.82], [2.0, -1.82], [2.5, -2.75], [3, -3.45]]
+        lift_rear: [[0.8, 0.05], [1.0, 0.55], [2.0, 0.55], [2.5, 0.08]]
+        off_rear: [[0.8, [0.10, 0.0]], [1.0, [0.70, 0.0]], [2.0, [0.70, 0.0]], [2.5, [0.20, 0.0]], [2.75, [0, 0]]]
+        lean: [[0.8, 0.20], [1.0, 0.70], [2.0, 0.70], [2.5, 0.20]]
+        pel: [[0.8, [0, -0.02, 0]], [1.0, [0, 0.02, 0]], [2.0, [0, 0.02, 0]]]
+  - name: axe_kick
+    category: kick
+    limb: rear_leg
+    zone: high
+    trajectory: chop
+    frames: [18, 3, 13]
+    reach: [0.80, 1.40]
+    damage: 10
+    stamina: 6
+    novel: true
+    motion:
+      keys:
+        lift_rear: [[0.45, 0.40], [0.75, 1.15], [0.95, 0.75], [1.0, 0.55], [2.0, 0.45], [2.5, 0.15]]
+        off_rear: [[0.45, [0.20, 0.05]], [0.75, [0.55, -0.02]], [1.0, [0.62, -0.02]], [2.0, [0.60, -0.02]], [2.5, [0.25, 0.0]], [2.75, [0, 0]]]
+        lean: [[0.75, -0.30], [1.0, -0.10], [2.0, -0.10]]
+        pel: [[0.75, [0, 0.07, 0]], [1.0, [0, 0.03, 0]], [2.0, [0, 0.02, 0]]]
+        hip_yaw: [[0.75, -0.30], [1.0, -0.25], [2.0, -0.25]]
+        fpitch_rear: [[1.0, -0.6], [2.0, -0.6]]
+
+  # ---------------------------------------------------------------- elbows
+  - name: elbow_horizontal
+    category: elbow
+    limb: rear_hand
+    zone: high
+    trajectory: elbow
+    frames: [7, 2, 9]
+    reach: [0.30, 0.85]
+    damage: 8
+    stamina: 3
+    motion:
+      keys:
+        hand_rear: [[0.6, [0.10, 0.14, 0.05]], [1.0, [0.12, 0.16, -0.10]], [2.0, [0.12, 0.16, -0.12]], [2.5, [0.20, 0.10, -0.12]]]
+        pole_rear: [[0.6, [0.0, 0.0, 1.0]], [1.0, [1.0, 0.1, -0.3]], [2.0, [1.0, 0.1, -0.4]]]
+        twist: [[0.6, 0.30], [1.0, -0.70], [2.0, -0.80]]
+        hip_yaw: [[0.6, 0.20], [1.0, -0.60], [2.0, -0.65]]
+        pel: [[1, [0.08, -0.04, 0]], [2, [0.08, -0.04, 0]]]
+        lean: [[1, 0.20], [2, 0.20]]
+        fyaw_rear: [[1, -0.6], [2, -0.6]]
+  - name: elbow_downward
+    category: elbow
+    limb: rear_hand
+    zone: high
+    trajectory: chop
+    frames: [8, 2, 10]
+    reach: [0.30, 0.85]
+    damage: 9
+    stamina: 4
+    motion:
+      keys:
+        hand_rear: [[0.6, [0.06, 0.30, -0.05]], [1.0, [0.18, 0.06, -0.08]], [2.0, [0.18, 0.04, -0.08]], [2.6, [0.25, 0.08, -0.10]]]
+        pole_rear: [[0.6, [0.0, 1.0, 0.3]], [1.0, [0.9, -0.5, -0.1]], [2.0, [0.9, -0.6, -0.1]]]
+        pel: [[1.0, [0.08, -0.14, 0]], [2.0, [0.08, -0.14, 0]]]
+        lean: [[0.6, -0.05], [1.0, 0.45], [2.0, 0.45]]
+        twist: [[1, -0.50], [2, -0.50]]
+        hip_yaw: [[1, -0.40], [2, -0.40]]
+        fyaw_rear: [[1, -0.4], [2, -0.4]]
+
+  # ---------------------------------------------------------------- knees
+  - name: knee_straight
+    category: knee
+    limb: rear_leg
+    zone: mid
+    trajectory: knee
+    frames: [9, 3, 10]
+    reach: [0.30, 0.90]
+    damage: 8
+    stamina: 4
+    motion:
+      keys:
+        lift_rear: [[0.7, 0.35], [1.0, 0.58], [2.0, 0.58], [2.6, 0.20]]
+        off_rear: [[0.7, [0.30, 0.0]], [1.0, [0.62, -0.05]], [2.0, [0.62, -0.05]], [2.6, [0.25, 0.0]], [2.75, [0, 0]]]
+        fpitch_rear: [[1, 0.6], [2, 0.6]]
+        pel: [[1, [0.10, 0.0, -0.02]], [2, [0.10, 0.0, -0.02]]]
+        lean: [[1, -0.15], [2, -0.15]]
+        hip_yaw: [[1, -0.25], [2, -0.25]]
+  - name: clinch_knee
+    category: knee
+    limb: lead_leg
+    zone: mid
+    trajectory: knee
+    frames: [9, 3, 11]
+    reach: [0.25, 0.70]
+    damage: 7
+    stamina: 4
+    motion:
+      keys:
+        lift_lead: [[0.7, 0.35], [1.0, 0.55], [2.0, 0.55], [2.6, 0.20]]
+        off_lead: [[0.7, [0.12, 0.0]], [1.0, [0.34, 0.05]], [2.0, [0.34, 0.05]], [2.6, [0.10, 0.0]], [2.75, [0, 0]]]
+        fpitch_lead: [[1, 0.6], [2, 0.6]]
+        hand_lead: [[0.6, [0.32, 0.24, 0.06]], [1.0, [0.30, 0.12, 0.06]], [2.0, [0.30, 0.10, 0.06]], [2.6, [0.30, 0.18, 0.08]]]
+        hand_rear: [[0.6, [0.34, 0.22, -0.06]], [1.0, [0.32, 0.12, -0.06]], [2.0, [0.32, 0.10, -0.06]], [2.6, [0.32, 0.16, -0.08]]]
+        lean: [[1, 0.20], [2, 0.20]]
+        pel: [[1, [0.04, -0.02, 0]], [2, [0.04, -0.02, 0]]]

@@ -1,0 +1,15 @@
+# Dataset v1 recipe. `python -m fightkit.gen.build_dataset` regenerates everything from this file.
+# Paths: a relative out_dir resolves against $FIGHTKIT_DATA_DIR if set, else the repo root, so the
+# same config works locally and on Colab (point the env var at Drive).
+name: fightkit_v1
+seed: 20260101
+out_dir: data/fightkit_v1
+fps: 30
+clip: {frames: 450, per_fighter: 13}      # 15 s clips, ~7.8k in total
+bout: {frames: 2700, per_fighter: 1}      # 90 s bouts, one per fighter (habit learning)
+fighters_per_style: 66                    # each non-novel style, incl. the random_control style
+novel: {freestyle: 36, other_styles: 36}  # novel-split fighters (other styles get novel moves)
+split_fractions: {train: 0.70, val: 0.15, test: 0.15}   # by fighter, within each style
+shard_items: {clip: 250, bout: 20}
+gate_sample_every: 10                     # clean-motion gate metrics on every Nth item
+workers: 0                                # 0 = all cores but one
