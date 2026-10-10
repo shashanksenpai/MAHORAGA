@@ -216,10 +216,15 @@ def from_detections(
     )
 
 
-def detect_video(path, detector: PoseDetector, max_frames: int | None = None):
-    """Run the detector over a video: ``(frames, fps, size)``."""
+def detect_video(path, detector: PoseDetector, max_frames: int | None = None, progress=None):
+    """Run the detector over a video: ``(frames, fps, size)``; ``progress(i, n)`` is optional."""
     info = video_info(path)
-    frames = [detector.detect(f, t) for f, t in read_video_frames(path, max_frames=max_frames)]
+    n = info.n_frames if max_frames is None else min(info.n_frames, max_frames)
+    frames = []
+    for i, (f, t) in enumerate(read_video_frames(path, max_frames=max_frames)):
+        frames.append(detector.detect(f, t))
+        if progress is not None and i % 5 == 0:
+            progress(i, n)
     return frames, info.fps, info.size
 
 
@@ -254,10 +259,11 @@ def run_video(
     cfg: PipelineConfig | None = None,
     overlay: str | Path | None = None,
     max_frames: int | None = None,
+    progress=None,
 ) -> StreamResult:
     """Detect, track and convert a video file to a canonical two-fighter stream."""
     with PoseDetector(model) as det:
-        frames, fps, size = detect_video(path, det, max_frames)
+        frames, fps, size = detect_video(path, det, max_frames, progress)
     res = from_detections(frames, fps, size, cfg)
     if overlay is not None:
         write_overlay(path, overlay, frames, res.assign, max_frames)

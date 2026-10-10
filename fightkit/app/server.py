@@ -1,0 +1,210 @@
+"""FastAPI server for the local app: ``python -m fightkit.app`` (offline, one process).
+
+Implements the Phase 7 app backend. Serves the single-page viewer from ``static/`` (Three.js is
+vendored there) and a small JSON API: synthetic fights, video upload (background job), BVH upload,
+the live sim, renaming of provisional moves, and JSON export. Uploads are raw request bodies, so
+no multipart dependency. Results live in memory (the last few analyses).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+import time
+import uuid
+from collections import OrderedDict
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from fightkit.app import analysis
+from fightkit.core.config import data_path, repo_root
+
+STATIC = Path(__file__).parent / "static"
+MAX_RESULTS = 6
+MAX_UPLOAD = 400 * 1024 * 1024
+
+
+def clean(obj: Any) -> Any:
+    """JSON-safe copy: NaN/inf become null, numpy scalars become Python numbers."""
+    if isinstance(obj, dict):
+        return {str(k): clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [clean(v) for v in obj]
+    if hasattr(obj, "tolist"):
+        return clean(obj.tolist())
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return None
+    return obj
+
+
+class SyntheticReq(BaseModel):
+    seed: int = 1
+    style_a: str | None = None
+    style_b: str | None = None
+    frames: int = Field(450, ge=90, le=1800)
+
+
+class SimReq(BaseModel):
+    style: str = "boxing_orthodox"
+    d: float = Field(0.5, ge=0.0, le=1.0)
+    seed: int = 1
+    frames: int = Field(900, ge=150, le=1350)
+
+
+class RenameReq(BaseModel):
+    provisional: str
+    name: str = Field(min_length=1, max_length=40)
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="fightkit")
+    results: OrderedDict[str, dict[str, Any]] = OrderedDict()
+    jobs: dict[str, dict[str, Any]] = {}
+    lock = threading.Lock()
+
+    def store(result: dict[str, Any]) -> dict[str, Any]:
+        rid = uuid.uuid4().hex[:10]
+        result = clean({"id": rid, **result})
+        with lock:
+            results[rid] = result
+            while len(results) > MAX_RESULTS:
+                results.popitem(last=False)
+        return result
+
+    def guarded(fn, *a, **kw):
+        try:
+            return fn(*a, **kw)
+        except RuntimeError as e:  # a missing checkpoint or model: tell the user what to run
+            raise HTTPException(status_code=503, detail=str(e)) from e
+        except (ValueError, FileNotFoundError) as e:
+            raise HTTPException(status_code=400, detail=str(e)) from e
+
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/api/status")
+    def status() -> dict[str, Any]:
+        ck = repo_root() / "checkpoints" / "recognizer"
+        need = {
+            "recognizer": ck / "tcn_s0" / "best.pt",
+            "segment_encoder": ck / "segnet_final_s0" / "best.pt",
+            "pose_model": repo_root() / "models" / "pose_landmarker_full.task",
+            "dataset": data_path("data/fightkit_v1") / "fighters.json",
+        }
+        return {k: p.exists() for k, p in need.items()}
+
+    @app.get("/api/styles")
+    def styles() -> dict[str, list[str]]:
+        svc = guarded(analysis.services)
+        return {"styles": sorted({p.style for p in svc.fighters if p.split in ("test", "novel")})}
+
+    @app.post("/api/synthetic")
+    def synthetic(req: SyntheticReq) -> JSONResponse:
+        def run():
+            scene = analysis.scene_from_synthetic(req.seed, req.style_a, req.style_b, req.frames)
+            return analysis.analyze(scene)
+
+        return JSONResponse(store(guarded(run)))
+
+    @app.post("/api/bvh")
+    async def bvh(request: Request, name: str = "mocap.bvh") -> JSONResponse:
+        from fightkit.video.bvh import load_bvh
+
+        text = (await request.body()).decode("utf-8", errors="replace")
+
+        def run():
+            clip = load_bvh(text)
+            return analysis.analyze(analysis.scene_from_bvh(clip["joints"], name))
+
+        return JSONResponse(store(guarded(run)))
+
+    @app.post("/api/video")
+    async def video(
+        request: Request, name: str = "clip.mp4", height: float = 1.75
+    ) -> dict[str, str]:
+        if not 1.2 <= height <= 2.3:
+            raise HTTPException(400, "assumed height must be between 1.2 and 2.3 m")
+        up = data_path("data/fightkit_v1").parent / "uploads"
+        up.mkdir(parents=True, exist_ok=True)
+        path = up / f"{uuid.uuid4().hex[:8]}_{Path(name).name}"
+        size = 0
+        with open(path, "wb") as f:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_UPLOAD:
+                    raise HTTPException(413, "upload too large")
+                f.write(chunk)
+        jid = uuid.uuid4().hex[:8]
+        jobs[jid] = {"state": "running", "progress": 0.0, "started": time.time()}
+
+        def work() -> None:
+            from fightkit.video.pipeline import PipelineConfig, run_video
+
+            def prog(i: int, n: int) -> None:
+                jobs[jid]["progress"] = round(0.9 * i / max(n, 1), 3)
+
+            try:
+                res = run_video(path, cfg=PipelineConfig(assumed_height=height), progress=prog)
+                jobs[jid]["progress"] = 0.92
+                scene = analysis.scene_from_stream(res, name, height)
+                out = store(analysis.analyze(scene))
+                jobs[jid].update(state="done", progress=1.0, result=out["id"])
+            except Exception as e:  # noqa: BLE001  (reported to the client, not swallowed)
+                jobs[jid].update(state="error", error=f"{type(e).__name__}: {e}")
+
+        threading.Thread(target=work, daemon=True).start()
+        return {"job": jid}
+
+    @app.get("/api/job/{jid}")
+    def job(jid: str) -> dict[str, Any]:
+        if jid not in jobs:
+            raise HTTPException(404, "unknown job")
+        return jobs[jid]
+
+    @app.post("/api/sim")
+    def sim(req: SimReq) -> JSONResponse:
+        return JSONResponse(
+            store(guarded(analysis.live_sim, req.style, req.d, req.seed, req.frames))
+        )
+
+    @app.post("/api/rename")
+    def rename(req: RenameReq) -> dict[str, str]:
+        svc = guarded(analysis.services)
+        try:
+            svc.vocab.rename(req.provisional, req.name)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"provisional": req.provisional, "name": req.name}
+
+    @app.get("/api/result/{rid}")
+    def result(rid: str) -> JSONResponse:
+        if rid not in results:
+            raise HTTPException(404, "result expired or unknown")
+        return JSONResponse(results[rid])
+
+    @app.get("/api/export/{rid}")
+    def export(rid: str, geometry: bool = False) -> Response:
+        if rid not in results:
+            raise HTTPException(404, "result expired or unknown")
+        r = json.loads(json.dumps(results[rid]))
+        if not geometry:
+            for f in r.get("fighters", []):
+                f.pop("geometry", None)
+        return Response(
+            json.dumps(r, indent=1),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="fightkit_{rid}.json"'},
+        )
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    return app
+
+
+app = create_app()

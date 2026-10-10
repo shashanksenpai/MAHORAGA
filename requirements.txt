@@ -2,10 +2,16 @@ numpy
 scipy
 torch
 matplotlib
+scikit-learn
+pillow
 # mediapipe depends on opencv-contrib-python; installing opencv-python next to it
 # puts two wheels on the same `cv2` module, so only the contrib build is listed.
 opencv-contrib-python
 mediapipe
 pyyaml
+fastapi
+uvicorn
+# development and tests
 pytest
 ruff
+httpx

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fightkit</title>
+<link rel="stylesheet" href="/static/style.css">
+<script type="importmap">
+{ "imports": { "three": "/static/vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<header>
+  <h1>fightkit <span class="sub">fight analyzer, offline</span></h1>
+  <nav id="sources" aria-label="Input source">
+    <button data-src="synthetic" class="on">Synthetic fight</button>
+    <button data-src="video">Video</button>
+    <button data-src="bvh">BVH mocap</button>
+    <button data-src="sim">Live sim</button>
+  </nav>
+  <a id="export" class="btn" href="#" hidden>Export JSON</a>
+</header>
+
+<main>
+  <section class="left">
+    <div id="stage">
+      <canvas id="view"></canvas>
+      <div id="hud">
+        <div id="clock">0.0 s</div>
+        <div id="labels"></div>
+        <div id="health" hidden>
+          <div class="hb"><span id="hn0"></span><div class="bar"><i id="hp0"></i></div></div>
+          <div class="hb"><span id="hn1"></span><div class="bar"><i id="hp1"></i></div></div>
+        </div>
+      </div>
+      <div id="busy" hidden><div class="spin"></div><span id="busytext">working</span></div>
+    </div>
+    <div class="transport">
+      <button id="play" aria-label="Play or pause">Play</button>
+      <input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Timeline">
+      <select id="speed" aria-label="Playback speed">
+        <option value="0.25">0.25x</option><option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option><option value="2">2x</option>
+      </select>
+    </div>
+    <canvas id="timeline" height="64" aria-label="Detected moves"></canvas>
+    <div id="notes"></div>
+  </section>
+
+  <aside class="right">
+    <form id="form-synthetic" class="form">
+      <label>Seed <input name="seed" type="number" value="3" min="0" max="99999"></label>
+      <label>Fighter A <select name="style_a"><option value="">any style</option></select></label>
+      <label>Fighter B <select name="style_b"><option value="">any style</option></select></label>
+      <label>Length <select name="frames"><option value="300">10 s</option><option value="450" selected>15 s</option><option value="900">30 s</option></select></label>
+      <button type="submit" class="primary">Generate and analyze</button>
+    </form>
+    <form id="form-video" class="form" hidden>
+      <label>Video file <input name="file" type="file" accept="video/*"></label>
+      <label>Assumed fighter height (m) <input name="height" type="number" value="1.75" min="1.2" max="2.3" step="0.01"></label>
+      <p class="hint">Fixed camera, both fighters visible. Needs <code>models/pose_landmarker_full.task</code>. Relative position is a coarse estimate; speed and power read high.</p>
+      <button type="submit" class="primary">Analyze video</button>
+    </form>
+    <form id="form-bvh" class="form" hidden>
+      <label>BVH file <input name="file" type="file" accept=".bvh"></label>
+      <p class="hint">One performer: pose-only recognition, an assumed opponent distance for counters.</p>
+      <button type="submit" class="primary">Analyze BVH</button>
+    </form>
+    <form id="form-sim" class="form" hidden>
+      <label>Scripted opponent <select name="style"></select></label>
+      <label>AI difficulty <b id="dval">0.50</b>
+        <input name="d" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+      <label>Seed <input name="seed" type="number" value="1" min="0" max="99999"></label>
+      <button type="submit" class="primary">Run fight</button>
+      <p class="hint">Action-level sim (not physics). The adaptive AI forecasts the opponent's habits; difficulty sets how often and how fast it exploits them.</p>
+    </form>
+    <div id="err" role="alert" hidden></div>
+
+    <div class="fsel" id="fsel"></div>
+    <div class="tabs" id="tabs" role="tablist">
+      <button data-tab="moves" class="on">Moves</button>
+      <button data-tab="forecast">Forecast</button>
+      <button data-tab="habits">Habits</button>
+      <button data-tab="weak">Weaknesses</button>
+      <button data-tab="counters">Counters</button>
+      <button data-tab="plan">Plan</button>
+      <button data-tab="cards">Cards</button>
+    </div>
+    <div id="panel" role="tabpanel"></div>
+  </aside>
+</main>
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>
