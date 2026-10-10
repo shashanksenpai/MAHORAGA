@@ -1,0 +1,60 @@
+{
+ "novel_technique_ids": [
+  23,
+  33,
+  34
+ ],
+ "provisional_ids": [
+  39,
+  40,
+  41
+ ],
+ "novel_token_fraction": 0.12968416776683253,
+ "n_bouts": 360,
+ "models": {
+  "ngram2_no_spacing": {
+   "original_ids": {
+    "nll": 2.487509607192339,
+    "ci95": 0.02422003230676909
+   },
+   "provisional_ids": {
+    "nll": 2.4978101912392283,
+    "ci95": 0.024325308574239462
+   },
+   "difference": 0.010300584046889494
+  },
+  "mixture_no_spacing": {
+   "original_ids": {
+    "nll": 2.5123824829281634,
+    "ci95": 0.024131141925619014
+   },
+   "provisional_ids": {
+    "nll": 2.516867993665957,
+    "ci95": 0.0239042308093838
+   },
+   "difference": 0.004485510737793685
+  },
+  "ngram2_spacing": {
+   "original_ids": {
+    "nll": 2.7726675437032893,
+    "ci95": 0.02415354270437755
+   },
+   "provisional_ids": {
+    "nll": 2.7809474312231686,
+    "ci95": 0.0242087575811832
+   },
+   "difference": 0.008279887519879292
+  },
+  "mixture_spacing": {
+   "original_ids": {
+    "nll": 2.5348538349289695,
+    "ci95": 0.016385885626721653
+   },
+   "provisional_ids": {
+    "nll": 2.536728881716801,
+    "ci95": 0.015912675684090175
+   },
+   "difference": 0.001875046787831458
+  }
+ }
+}
