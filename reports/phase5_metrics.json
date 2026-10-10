@@ -1,0 +1,808 @@
+{
+ "forecaster_hyper": {
+  "tau_u": 64,
+  "tau_c": 16,
+  "forget": 1.0,
+  "floor": 0.002
+ },
+ "matchups": {
+  "styles": {
+   "boxing_orthodox": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 82.067995875,
+     "ci95": 1.077343004554927,
+     "win_rate": 1.0,
+     "ko_rate": 0.348
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 82.26527437499999,
+     "ci95": 1.0533670959891792,
+     "win_rate": 1.0,
+     "ko_rate": 0.328
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 82.08068812499998,
+     "ci95": 1.0884365577295807,
+     "win_rate": 1.0,
+     "ko_rate": 0.334
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 72.82231125,
+     "ci95": 1.9686166856589136,
+     "win_rate": 1.0,
+     "ko_rate": 0.14
+    },
+    "random": {
+     "n": 200,
+     "net_damage": 10.245843749999999,
+     "ci95": 1.0878348961820086,
+     "win_rate": 0.915,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": -0.19727850000000058,
+     "ci95": 0.6429144053170378,
+     "lower": -0.8401929053170384,
+     "beats": false
+    }
+   },
+   "boxing_southpaw": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 66.334931625,
+     "ci95": 2.1026264695127814,
+     "win_rate": 0.997,
+     "ko_rate": 0.166
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 66.94081274999999,
+     "ci95": 2.1314289072637433,
+     "win_rate": 0.997,
+     "ko_rate": 0.166
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 66.99721949999999,
+     "ci95": 2.114979519251132,
+     "win_rate": 0.997,
+     "ko_rate": 0.154
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 61.911371249999995,
+     "ci95": 2.7249878897406252,
+     "win_rate": 1.0,
+     "ko_rate": 0.035
+    },
+    "random": {
+     "n": 200,
+     "net_damage": 8.475131249999999,
+     "ci95": 1.1289017692460963,
+     "win_rate": 0.8525,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": -0.605881124999999,
+     "ci95": 0.5784506455141948,
+     "lower": -1.1843317705141938,
+     "beats": false
+    }
+   },
+   "freestyle": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 55.150444499999985,
+     "ci95": 1.9724756539110617,
+     "win_rate": 0.997,
+     "ko_rate": 0.212
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 54.897197999999975,
+     "ci95": 2.0088330989538936,
+     "win_rate": 0.999,
+     "ko_rate": 0.204
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 55.1967885,
+     "ci95": 1.9986581808092825,
+     "win_rate": 0.999,
+     "ko_rate": 0.196
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 39.435731249999996,
+     "ci95": 2.7014910468696485,
+     "win_rate": 0.985,
+     "ko_rate": 0.005
+    },
+    "random": {
+     "n": 200,
+     "net_damage": -16.205399999999997,
+     "ci95": 1.7182617357417844,
+     "win_rate": 0.085,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": 0.25324650000000165,
+     "ci95": 1.1495490408365074,
+     "lower": -0.8963025408365057,
+     "beats": false
+    }
+   },
+   "karate": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 67.75484399999998,
+     "ci95": 1.786533663446039,
+     "win_rate": 1.0,
+     "ko_rate": 0.136
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 67.8174135,
+     "ci95": 1.8371110352813027,
+     "win_rate": 0.998,
+     "ko_rate": 0.14
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 68.6958825,
+     "ci95": 1.789439450428444,
+     "win_rate": 0.999,
+     "ko_rate": 0.136
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 53.14644374999999,
+     "ci95": 2.7493936877719034,
+     "win_rate": 0.995,
+     "ko_rate": 0.015
+    },
+    "random": {
+     "n": 200,
+     "net_damage": -0.7902,
+     "ci95": 1.1204649079525721,
+     "win_rate": 0.4825,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": -0.06256950000000037,
+     "ci95": 0.797540212333177,
+     "lower": -0.8601097123331773,
+     "beats": false
+    }
+   },
+   "kickboxing": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 48.026447999999995,
+     "ci95": 1.994538999763645,
+     "win_rate": 0.996,
+     "ko_rate": 0.024
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 47.954225249999986,
+     "ci95": 1.9821651904327129,
+     "win_rate": 0.996,
+     "ko_rate": 0.022
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 47.79953437499999,
+     "ci95": 1.9311731471290023,
+     "win_rate": 0.998,
+     "ko_rate": 0.02
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 40.42363125,
+     "ci95": 2.75063570141114,
+     "win_rate": 1.0,
+     "ko_rate": 0.005
+    },
+    "random": {
+     "n": 200,
+     "net_damage": -3.489975,
+     "ci95": 1.0160321475054401,
+     "win_rate": 0.3175,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": 0.07222275000000017,
+     "ci95": 0.6868971193829333,
+     "lower": -0.6146743693829331,
+     "beats": false
+    }
+   },
+   "mma_striker": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 74.77280024999999,
+     "ci95": 1.0572110356605156,
+     "win_rate": 1.0,
+     "ko_rate": 0.218
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 74.20756874999998,
+     "ci95": 1.1208425372800077,
+     "win_rate": 1.0,
+     "ko_rate": 0.22
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 74.77655062499997,
+     "ci95": 1.1030712899513948,
+     "win_rate": 1.0,
+     "ko_rate": 0.236
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 57.887039999999985,
+     "ci95": 1.7752385902298669,
+     "win_rate": 1.0,
+     "ko_rate": 0.015
+    },
+    "random": {
+     "n": 200,
+     "net_damage": -0.25503749999999986,
+     "ci95": 1.275268825063974,
+     "win_rate": 0.515,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": 0.5652314999999987,
+     "ci95": 0.6983052187976692,
+     "lower": -0.1330737187976705,
+     "beats": false
+    }
+   },
+   "muay_thai": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 66.63567299999998,
+     "ci95": 1.0222230946655586,
+     "win_rate": 1.0,
+     "ko_rate": 0.03
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 68.10943349999998,
+     "ci95": 1.0279519758303672,
+     "win_rate": 1.0,
+     "ko_rate": 0.054
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 67.94642549999999,
+     "ci95": 0.9995848681192062,
+     "win_rate": 1.0,
+     "ko_rate": 0.046
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 54.65325,
+     "ci95": 1.581709803925842,
+     "win_rate": 1.0,
+     "ko_rate": 0.0
+    },
+    "random": {
+     "n": 200,
+     "net_damage": -0.37597499999999956,
+     "ci95": 1.3005844698495541,
+     "win_rate": 0.47,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": -1.4737604999999971,
+     "ci95": 0.8307068861490335,
+     "lower": -2.304467386149031,
+     "beats": false
+    }
+   },
+   "random_control": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 82.52153849999996,
+     "ci95": 1.728992792679054,
+     "win_rate": 1.0,
+     "ko_rate": 0.672
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 82.66384349999996,
+     "ci95": 1.7076395995513938,
+     "win_rate": 1.0,
+     "ko_rate": 0.664
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 82.73055149999998,
+     "ci95": 1.7223394739165792,
+     "win_rate": 1.0,
+     "ko_rate": 0.674
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 71.04847499999997,
+     "ci95": 2.8404796489329263,
+     "win_rate": 1.0,
+     "ko_rate": 0.185
+    },
+    "random": {
+     "n": 200,
+     "net_damage": -0.08962500000000011,
+     "ci95": 1.1541800604579182,
+     "win_rate": 0.5225,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": -0.1423049999999997,
+     "ci95": 0.6441772059809346,
+     "lower": -0.7864822059809343,
+     "beats": false
+    }
+   },
+   "taekwondo": {
+    "adaptive": {
+     "n": 500,
+     "net_damage": 25.680078,
+     "ci95": 1.1799446935883604,
+     "win_rate": 0.992,
+     "ko_rate": 0.0
+    },
+    "static": {
+     "n": 500,
+     "net_damage": 25.856176499999997,
+     "ci95": 1.2100510420987038,
+     "win_rate": 0.983,
+     "ko_rate": 0.0
+    },
+    "oracle": {
+     "n": 500,
+     "net_damage": 26.0229525,
+     "ci95": 1.2201215475801452,
+     "win_rate": 0.982,
+     "ko_rate": 0.0
+    },
+    "fixed_table": {
+     "n": 200,
+     "net_damage": 14.987756249999997,
+     "ci95": 1.6750222325469188,
+     "win_rate": 0.91,
+     "ko_rate": 0.0
+    },
+    "random": {
+     "n": 200,
+     "net_damage": -6.318225,
+     "ci95": 0.9377715796678449,
+     "win_rate": 0.1375,
+     "ko_rate": 0.0
+    },
+    "adaptive_minus_static": {
+     "mean": -0.17609849999999894,
+     "ci95": 0.8862117119257209,
+     "lower": -1.0623102119257197,
+     "beats": false
+    }
+   }
+  },
+  "styles_beaten": 0,
+  "n_styles": 9,
+  "fraction_beaten": 0.0,
+  "novel_style_beaten": false
+ },
+ "difficulty": {
+  "settings": [
+   {
+    "d": 0.0,
+    "win_rate": 0.59,
+    "net_damage": 1.1051625000000003,
+    "n": 100
+   },
+   {
+    "d": 0.2,
+    "win_rate": 0.9,
+    "net_damage": 13.975162500000001,
+    "n": 100
+   },
+   {
+    "d": 0.4,
+    "win_rate": 0.97,
+    "net_damage": 32.42280000000001,
+    "n": 100
+   },
+   {
+    "d": 0.6,
+    "win_rate": 0.99,
+    "net_damage": 52.85748749999999,
+    "n": 100
+   },
+   {
+    "d": 0.8,
+    "win_rate": 1.0,
+    "net_damage": 60.25649999999999,
+    "n": 100
+   },
+   {
+    "d": 1.0,
+    "win_rate": 1.0,
+    "net_damage": 65.41329562499999,
+    "n": 100
+   }
+  ],
+  "spearman_win_rate": 0.9856107606091623,
+  "spearman_net_damage": 1.0,
+  "reference": {
+   "settings": [
+    {
+     "d": 0.0,
+     "win_rate": 0.08,
+     "net_damage": -11.512199999999998,
+     "n": 100
+    },
+    {
+     "d": 0.2,
+     "win_rate": 0.06,
+     "net_damage": -18.444300000000002,
+     "n": 100
+    },
+    {
+     "d": 0.4,
+     "win_rate": 0.28,
+     "net_damage": -7.21095,
+     "n": 100
+    },
+    {
+     "d": 0.6,
+     "win_rate": 0.7,
+     "net_damage": 7.2708,
+     "n": 100
+    },
+    {
+     "d": 0.8,
+     "win_rate": 0.99,
+     "net_damage": 33.00069749999999,
+     "n": 100
+    },
+    {
+     "d": 1.0,
+     "win_rate": 1.0,
+     "net_damage": 57.31673999999998,
+     "n": 100
+    }
+   ],
+   "spearman_win_rate": 0.942857142857143,
+   "spearman_net_damage": 0.942857142857143,
+   "reference_d": 0.5
+  }
+ },
+ "weakness": {
+  "validation": {
+   "0.5": {
+    "precision": 0.775,
+    "recall": 0.775,
+    "tp": 62,
+    "fp": 18,
+    "fn": 18,
+    "by_weakness": {
+     "never_defends_low_kicks": {
+      "tp": 9,
+      "fp": 5,
+      "fn": 11
+     },
+     "drops_rear_hand_after_cross": {
+      "tp": 19,
+      "fp": 2,
+      "fn": 0
+     },
+     "predictable_third_strike": {
+      "tp": 7,
+      "fp": 4,
+      "fn": 3
+     },
+     "retreats_straight_back": {
+      "tp": 17,
+      "fp": 0,
+      "fn": 0
+     },
+     "ignores_body_shots": {
+      "tp": 3,
+      "fp": 7,
+      "fn": 1
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 3
+     }
+    }
+   },
+   "0.6": {
+    "precision": 0.821917808219178,
+    "recall": 0.75,
+    "tp": 60,
+    "fp": 13,
+    "fn": 20,
+    "by_weakness": {
+     "drops_rear_hand_after_cross": {
+      "tp": 18,
+      "fp": 2,
+      "fn": 1
+     },
+     "predictable_third_strike": {
+      "tp": 7,
+      "fp": 4,
+      "fn": 3
+     },
+     "never_defends_low_kicks": {
+      "tp": 9,
+      "fp": 2,
+      "fn": 11
+     },
+     "retreats_straight_back": {
+      "tp": 17,
+      "fp": 0,
+      "fn": 0
+     },
+     "ignores_body_shots": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 2
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 7,
+      "fp": 0,
+      "fn": 3
+     }
+    }
+   },
+   "0.7": {
+    "precision": 0.8,
+    "recall": 0.65,
+    "tp": 52,
+    "fp": 13,
+    "fn": 28,
+    "by_weakness": {
+     "drops_rear_hand_after_cross": {
+      "tp": 16,
+      "fp": 2,
+      "fn": 3
+     },
+     "predictable_third_strike": {
+      "tp": 7,
+      "fp": 4,
+      "fn": 3
+     },
+     "never_defends_low_kicks": {
+      "tp": 5,
+      "fp": 2,
+      "fn": 15
+     },
+     "retreats_straight_back": {
+      "tp": 17,
+      "fp": 0,
+      "fn": 0
+     },
+     "ignores_body_shots": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 2
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 5
+     }
+    }
+   },
+   "0.8": {
+    "precision": 0.8222222222222222,
+    "recall": 0.4625,
+    "tp": 37,
+    "fp": 8,
+    "fn": 43,
+    "by_weakness": {
+     "drops_rear_hand_after_cross": {
+      "tp": 12,
+      "fp": 2,
+      "fn": 7
+     },
+     "predictable_third_strike": {
+      "tp": 6,
+      "fp": 2,
+      "fn": 4
+     },
+     "never_defends_low_kicks": {
+      "tp": 4,
+      "fp": 2,
+      "fn": 16
+     },
+     "retreats_straight_back": {
+      "tp": 10,
+      "fp": 0,
+      "fn": 7
+     },
+     "ignores_body_shots": {
+      "tp": 1,
+      "fp": 2,
+      "fn": 3
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 6
+     }
+    }
+   },
+   "planted_total": 80
+  },
+  "test": {
+   "0.5": {
+    "precision": 0.6571428571428571,
+    "recall": 0.575,
+    "tp": 46,
+    "fp": 24,
+    "fn": 34,
+    "by_weakness": {
+     "never_defends_low_kicks": {
+      "tp": 11,
+      "fp": 5,
+      "fn": 16
+     },
+     "predictable_third_strike": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 5
+     },
+     "retreats_straight_back": {
+      "tp": 13,
+      "fp": 0,
+      "fn": 0
+     },
+     "drops_rear_hand_after_cross": {
+      "tp": 12,
+      "fp": 1,
+      "fn": 1
+     },
+     "ignores_body_shots": {
+      "tp": 2,
+      "fp": 13,
+      "fn": 3
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 9
+     }
+    }
+   },
+   "0.6": {
+    "precision": 0.6875,
+    "recall": 0.55,
+    "tp": 44,
+    "fp": 20,
+    "fn": 36,
+    "by_weakness": {
+     "never_defends_low_kicks": {
+      "tp": 10,
+      "fp": 3,
+      "fn": 17
+     },
+     "predictable_third_strike": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 5
+     },
+     "retreats_straight_back": {
+      "tp": 13,
+      "fp": 0,
+      "fn": 0
+     },
+     "drops_rear_hand_after_cross": {
+      "tp": 12,
+      "fp": 1,
+      "fn": 1
+     },
+     "ignores_body_shots": {
+      "tp": 1,
+      "fp": 11,
+      "fn": 4
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 9
+     }
+    }
+   },
+   "0.7": {
+    "precision": 0.7454545454545455,
+    "recall": 0.5125,
+    "tp": 41,
+    "fp": 14,
+    "fn": 39,
+    "by_weakness": {
+     "never_defends_low_kicks": {
+      "tp": 7,
+      "fp": 1,
+      "fn": 20
+     },
+     "predictable_third_strike": {
+      "tp": 2,
+      "fp": 4,
+      "fn": 5
+     },
+     "retreats_straight_back": {
+      "tp": 13,
+      "fp": 0,
+      "fn": 0
+     },
+     "drops_rear_hand_after_cross": {
+      "tp": 12,
+      "fp": 1,
+      "fn": 1
+     },
+     "ignores_body_shots": {
+      "tp": 1,
+      "fp": 8,
+      "fn": 4
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 9
+     }
+    }
+   },
+   "0.8": {
+    "precision": 0.75,
+    "recall": 0.375,
+    "tp": 30,
+    "fp": 10,
+    "fn": 50,
+    "by_weakness": {
+     "never_defends_low_kicks": {
+      "tp": 6,
+      "fp": 1,
+      "fn": 21
+     },
+     "predictable_third_strike": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 5
+     },
+     "retreats_straight_back": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 4
+     },
+     "drops_rear_hand_after_cross": {
+      "tp": 8,
+      "fp": 1,
+      "fn": 5
+     },
+     "ignores_body_shots": {
+      "tp": 1,
+      "fp": 5,
+      "fn": 4
+     },
+     "slow_recovery_after_kicks": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 11
+     }
+    }
+   },
+   "planted_total": 80
+  }
+ }
+}

@@ -1,0 +1,789 @@
+{
+ "fighter": {
+  "id": 56,
+  "style": "boxing_orthodox",
+  "planted_weaknesses": [
+   "never_defends_low_kicks"
+  ]
+ },
+ "habit_report": {
+  "n_actions": 574,
+  "patterns": [
+   {
+    "type": "transition",
+    "context": [
+     "jab",
+     "cross"
+    ],
+    "next": "lead_hook",
+    "probability": 1.0,
+    "support": 53,
+    "lift": 7.36,
+    "score": 6.291,
+    "text": "after jab, cross: lead_hook 100%, n=53"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "jab"
+    ],
+    "next": "cross",
+    "probability": 0.53,
+    "support": 100,
+    "lift": 3.27,
+    "score": 3.68,
+    "text": "after jab: cross 53%, n=100"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "step_back"
+    ],
+    "next": "step_fwd",
+    "probability": 0.674,
+    "support": 43,
+    "lift": 5.87,
+    "score": 3.668,
+    "text": "after step_back: step_fwd 67%, n=43"
+   },
+   {
+    "type": "range",
+    "context": [
+     "far (1.5-1.9 m)"
+    ],
+    "next": "step_fwd",
+    "probability": 0.659,
+    "support": 41,
+    "lift": 5.73,
+    "score": 3.48,
+    "text": "at far (1.5-1.9 m): step_fwd 66%, n=41"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "rear_body_hook"
+    ],
+    "next": "lead_hook",
+    "probability": 0.944,
+    "support": 18,
+    "lift": 6.95,
+    "score": 3.43,
+    "text": "after rear_body_hook: lead_hook 94%, n=18"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "jab",
+     "rear_body_hook"
+    ],
+    "next": "lead_hook",
+    "probability": 0.944,
+    "support": 18,
+    "lift": 6.95,
+    "score": 3.43,
+    "text": "after jab, rear_body_hook: lead_hook 94%, n=18"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "guard"
+    ],
+    "next": "jab",
+    "probability": 0.544,
+    "support": 79,
+    "lift": 3.12,
+    "score": 3.289,
+    "text": "after guard: jab 54%, n=79"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "lead_uppercut"
+    ],
+    "next": "cross",
+    "probability": 1.0,
+    "support": 11,
+    "lift": 6.17,
+    "score": 2.779,
+    "text": "after lead_uppercut: cross 100%, n=11"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "lead_hook",
+     "step_back"
+    ],
+    "next": "step_fwd",
+    "probability": 0.7,
+    "support": 20,
+    "lift": 6.09,
+    "score": 2.616,
+    "text": "after lead_hook, step_back: step_fwd 70%, n=20"
+   },
+   {
+    "type": "transition",
+    "context": [
+     "guard",
+     "jab"
+    ],
+    "next": "cross",
+    "probability": 0.558,
+    "support": 43,
+    "lift": 3.44,
+    "score": 2.598,
+    "text": "after guard, jab: cross 56%, n=43"
+   }
+  ],
+  "after_burst": [
+   {
+    "action": "step_back",
+    "probability": 0.303,
+    "support": 36
+   },
+   {
+    "action": "step_lead",
+    "probability": 0.218,
+    "support": 26
+   },
+   {
+    "action": "guard",
+    "probability": 0.16,
+    "support": 19
+   },
+   {
+    "action": "step_rear",
+    "probability": 0.143,
+    "support": 17
+   },
+   {
+    "action": "slip",
+    "probability": 0.076,
+    "support": 9
+   },
+   {
+    "action": "pivot",
+    "probability": 0.067,
+    "support": 8
+   },
+   {
+    "action": "wait",
+    "probability": 0.034,
+    "support": 4
+   }
+  ],
+  "tempo": {
+   "median_gap_frames": 0.0,
+   "mean_strikes_per_burst": 2.62,
+   "strike_share": 0.544
+  },
+  "tells": []
+ },
+ "weakness_report": {
+  "frames_observed": 10800,
+  "seconds_observed": 360.0,
+  "weaknesses": [
+   {
+    "name": "predictable_third_strike",
+    "confidence": 0.963,
+    "evidence": [
+     {
+      "record": 0,
+      "start_frame": 60,
+      "end_frame": 83,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 191,
+      "end_frame": 213,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 411,
+      "end_frame": 433,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 497,
+      "end_frame": 515,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 638,
+      "end_frame": 660,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 747,
+      "end_frame": 767,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 855,
+      "end_frame": 878,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 991,
+      "end_frame": 1013,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 1226,
+      "end_frame": 1248,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 1341,
+      "end_frame": 1363,
+      "note": "third strike is lead_hook again"
+     }
+    ],
+    "statistics": {
+     "long_bursts": 70,
+     "top_third_strike": "lead_hook",
+     "share": 1.0,
+     "distinct_prefixes": 2
+    }
+   }
+  ],
+  "all_checked": [
+   {
+    "name": "predictable_third_strike",
+    "confidence": 0.963
+   },
+   {
+    "name": "never_defends_low_kicks",
+    "confidence": 0.071
+   },
+   {
+    "name": "ignores_body_shots",
+    "confidence": 0.001
+   },
+   {
+    "name": "drops_rear_hand_after_cross",
+    "confidence": 0.0
+   },
+   {
+    "name": "retreats_straight_back",
+    "confidence": 0.0
+   },
+   {
+    "name": "slow_recovery_after_kicks",
+    "confidence": 0.0
+   }
+  ]
+ },
+ "game_plan": {
+  "actions_observed": 574,
+  "exploits": [
+   {
+    "trigger": "after jab, cross: lead_hook 100%, n=53",
+    "source": "habit",
+    "confidence": 1.0,
+    "counters": [
+     {
+      "counter": "high_kick",
+      "expected_net_damage": 3.9600000381469727,
+      "start_after_opponent_onset_frames": [
+       -30,
+       -12
+      ]
+     },
+     {
+      "counter": "overhand",
+      "expected_net_damage": 3.240000009536743,
+      "start_after_opponent_onset_frames": [
+       -30,
+       -4
+      ]
+     }
+    ]
+   },
+   {
+    "trigger": "after lead_uppercut: cross 100%, n=11",
+    "source": "habit",
+    "confidence": 1.0,
+    "counters": [
+     {
+      "counter": "high_kick",
+      "expected_net_damage": 3.9600000381469727,
+      "start_after_opponent_onset_frames": [
+       -18,
+       -12
+      ]
+     },
+     {
+      "counter": "overhand",
+      "expected_net_damage": 3.240000009536743,
+      "start_after_opponent_onset_frames": [
+       -12,
+       -8
+      ]
+     }
+    ]
+   },
+   {
+    "trigger": "predictable_third_strike",
+    "source": "weakness",
+    "confidence": 0.963,
+    "text": "Their third strike is lead_hook (100%): be ready for it",
+    "counter": "high_kick",
+    "expected_gain": 3.9600000381469727,
+    "window_frames_after_their_cross": [
+     -30,
+     18
+    ]
+   },
+   {
+    "trigger": "after rear_body_hook: lead_hook 94%, n=18",
+    "source": "habit",
+    "confidence": 0.944,
+    "counters": [
+     {
+      "counter": "high_kick",
+      "expected_net_damage": 3.9600000381469727,
+      "start_after_opponent_onset_frames": [
+       -30,
+       -12
+      ]
+     },
+     {
+      "counter": "overhand",
+      "expected_net_damage": 3.240000009536743,
+      "start_after_opponent_onset_frames": [
+       -30,
+       -4
+      ]
+     }
+    ]
+   },
+   {
+    "trigger": "after jab, rear_body_hook: lead_hook 94%, n=18",
+    "source": "habit",
+    "confidence": 0.944,
+    "counters": [
+     {
+      "counter": "high_kick",
+      "expected_net_damage": 3.9600000381469727,
+      "start_after_opponent_onset_frames": [
+       -30,
+       -12
+      ]
+     },
+     {
+      "counter": "overhand",
+      "expected_net_damage": 3.240000009536743,
+      "start_after_opponent_onset_frames": [
+       -30,
+       -4
+      ]
+     }
+    ]
+   }
+  ],
+  "ranges_to_hold": [
+   {
+    "range": "mid",
+    "distance_m": 1.35,
+    "their_actions_seen": 133,
+    "best_counter": "high_kick",
+    "expected_net_damage": 2.88
+   },
+   {
+    "range": "far",
+    "distance_m": 1.7,
+    "their_actions_seen": 41,
+    "best_counter": "high_kick",
+    "expected_net_damage": 2.86
+   }
+  ],
+  "techniques_to_avoid": [
+   {
+    "technique": "clinch_knee",
+    "expected_net_damage": -0.4,
+    "why": "loses the exchange against what they usually throw"
+   },
+   {
+    "technique": "elbow_downward",
+    "expected_net_damage": -0.4,
+    "why": "loses the exchange against what they usually throw"
+   },
+   {
+    "technique": "elbow_horizontal",
+    "expected_net_damage": -0.36,
+    "why": "loses the exchange against what they usually throw"
+   }
+  ],
+  "weaknesses": [
+   {
+    "name": "predictable_third_strike",
+    "confidence": 0.963,
+    "evidence": [
+     {
+      "record": 0,
+      "start_frame": 60,
+      "end_frame": 83,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 191,
+      "end_frame": 213,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 411,
+      "end_frame": 433,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 497,
+      "end_frame": 515,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 638,
+      "end_frame": 660,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 747,
+      "end_frame": 767,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 855,
+      "end_frame": 878,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 991,
+      "end_frame": 1013,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 1226,
+      "end_frame": 1248,
+      "note": "third strike is lead_hook again"
+     },
+     {
+      "record": 0,
+      "start_frame": 1341,
+      "end_frame": 1363,
+      "note": "third strike is lead_hook again"
+     }
+    ],
+    "statistics": {
+     "long_bursts": 70,
+     "top_third_strike": "lead_hook",
+     "share": 1.0,
+     "distinct_prefixes": 2
+    }
+   }
+  ]
+ },
+ "card": {
+  "speed": {
+   "peak_wrist_speed": 7.4898505210876465,
+   "mean_wrist_speed": 2.229849338531494,
+   "peak_ankle_speed": 3.82368540763855,
+   "mean_ankle_speed": 1.6124649047851562
+  },
+  "agility": {
+   "direction_changes_per_min": 17.333333333333332,
+   "steps_per_s": 0.7333333333333333,
+   "mean_moving_speed": 0.9223822951316833
+  },
+  "power": {
+   "mean": 197.0955171857968,
+   "p90": 328.9344900285038,
+   "note": "relative index, not newtons"
+  },
+  "recovery": {
+   "punch": {
+    "mean_frames": 7.536231884057971,
+    "n": 69
+   }
+  },
+  "guard_open_fraction": 0.0,
+  "reaction": {
+   "median_frames": 7.0,
+   "response_rate": 0.08,
+   "n_attacks": 50
+  }
+ },
+ "what_could_have_been_used": [
+  {
+   "frame": 32,
+   "time_s": 1.07,
+   "opponent_technique": "rear_body_hook",
+   "distance_m": 1.07,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "overhand",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "frame": 78,
+   "time_s": 2.6,
+   "opponent_technique": "lead_body_hook",
+   "distance_m": 1.07,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "overhand",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "frame": 116,
+   "time_s": 3.87,
+   "opponent_technique": "lead_uppercut",
+   "distance_m": 1.13,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "overhand",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "frame": 136,
+   "time_s": 4.53,
+   "opponent_technique": "lead_uppercut",
+   "distance_m": 1.13,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "overhand",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "frame": 220,
+   "time_s": 7.33,
+   "opponent_technique": "spinning_backfist",
+   "distance_m": 1.31,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -30,
+      -4
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      -4
+     ]
+    },
+    {
+     "counter": "mid_kick",
+     "expected_net_damage": 2.880000114440918,
+     "start_after_opponent_onset_frames": [
+      -30,
+      -4
+     ]
+    }
+   ]
+  },
+  {
+   "frame": 312,
+   "time_s": 10.4,
+   "opponent_technique": "elbow_downward",
+   "distance_m": 1.1,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "overhand",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "frame": 330,
+   "time_s": 11.0,
+   "opponent_technique": "lead_body_hook",
+   "distance_m": 1.1,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "overhand",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -30,
+      18
+     ]
+    }
+   ]
+  },
+  {
+   "frame": 414,
+   "time_s": 13.8,
+   "opponent_technique": "teep",
+   "distance_m": 1.14,
+   "counters": [
+    {
+     "counter": "high_kick",
+     "expected_net_damage": 3.9600000381469727,
+     "start_after_opponent_onset_frames": [
+      -18,
+      -12
+     ]
+    },
+    {
+     "counter": "overhand",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -12,
+      -8
+     ]
+    },
+    {
+     "counter": "hook_kick",
+     "expected_net_damage": 3.240000009536743,
+     "start_after_opponent_onset_frames": [
+      -18,
+      -12
+     ]
+    }
+   ]
+  }
+ ]
+}

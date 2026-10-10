@@ -1,0 +1,24 @@
+# Action-level combat sim (Phase 5). Technique frames, reach, damage, zones and defence rules come
+# from techniques.yaml; this file holds only the arena and interaction constants. Health is 100.
+fps: 30
+max_frames: 1350            # 45 s; a fight ends early on a KO
+start_distance: [1.4, 2.4]  # centre-to-centre metres, drawn uniformly
+min_distance: 0.5           # bodies cannot overlap
+max_distance: 3.5           # the ring is finite
+# hit effects
+damage_scale: 0.30        # techniques.yaml damage x this: a 45 s fight rarely ends in a KO
+counter_hit_mult: 1.20      # defender was in startup/active of its own attack
+punish_mult: 1.15           # defender was in recovery (the punishable tail)
+guard_open_mult: 1.25       # high attacks on a fighter whose rear hand dropped (weakness)
+low_stamina: 20.0           # below this an attacker's damage is scaled by low_stamina_mult
+low_stamina_mult: 0.85
+hitstun_base: 4             # frames the defender cannot act after an unblocked hit
+hitstun_per_damage: 0.5
+knockback: 0.12             # metres, unblocked hit
+knockback_blocked: 0.05
+parry_stagger: 6            # extra frames the attacker is stuck after being parried
+check_counter: 0.25         # fraction of a kick's damage returned by a shin check
+# stamina
+stamina_regen: 0.12         # per frame
+# decisions
+idle_tick: [5, 10]          # frames a waiting fighter looks again

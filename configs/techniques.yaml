@@ -25,6 +25,7 @@ techniques:
     limb: body
     frames: [4, 0, 4]
     free: true
+    defense: {type: block, beats: [], covers: [high], reduction: 0.35}
     motion:
       keys:
         hand_lead: [[1, [0.22, 0.17, 0.11]], [2, [0.22, 0.17, 0.11]]]
