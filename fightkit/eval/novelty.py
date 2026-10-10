@@ -159,8 +159,14 @@ def naive_finetune(
     n_total: int,
     steps: int = 40,
     lr: float = 1e-3,
+    seed: int = 0,
 ) -> SegmentNet:
-    """Fine-tune every weight on the new-class examples only, with no old data (the baseline)."""
+    """Fine-tune every weight on the new-class examples only, with no old data (the baseline).
+
+    Seeded: the new prototypes and dropout draw from the global torch RNG, which would otherwise
+    make this baseline differ between runs.
+    """
+    torch.manual_seed(seed)
     m = copy.deepcopy(model)
     old = m.protos.data.clone()
     m.protos = torch.nn.Parameter(
