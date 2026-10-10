@@ -1,0 +1,377 @@
+{
+ "horizon": 10,
+ "precision_target": 0.8,
+ "per_seed": {
+  "0": {
+   "epoch": 8,
+   "clean_space": {
+    "threshold": 0.93,
+    "val_precision": 0.8363636363636363,
+    "test_precision": 0.6086956521739131,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.0033222591362126247,
+     "earliness_median": 9.0,
+     "earliness_mean": 6.833333333333333
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.0,
+     "earliness_median": NaN,
+     "earliness_mean": NaN
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.0036452004860267314,
+     "earliness_median": 9.0,
+     "earliness_mean": 6.833333333333333
+    }
+   },
+   "clean_pose": {
+    "threshold": 0.28,
+    "val_precision": 0.5454545454545454,
+    "test_precision": 0.19047619047619047,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.0005537098560354374,
+     "earliness_median": 5.5,
+     "earliness_mean": 5.5
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.003125,
+     "earliness_median": 2.0,
+     "earliness_mean": 2.0
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.00030376670716889426,
+     "earliness_median": 9.0,
+     "earliness_mean": 9.0
+    }
+   },
+   "noisy_pose": {
+    "threshold": 0.27,
+    "val_precision": 0.1934931506849315,
+    "test_precision": 0.11395348837209303,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.00636766334440753,
+     "earliness_median": 3.0,
+     "earliness_mean": 4.434782608695652
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.028125,
+     "earliness_median": 2.0,
+     "earliness_mean": 2.888888888888889
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.00425273390036452,
+     "earliness_median": 6.5,
+     "earliness_mean": 5.428571428571429
+    }
+   }
+  },
+  "1": {
+   "epoch": 7,
+   "clean_space": {
+    "threshold": 0.88,
+    "val_precision": 0.6741573033707865,
+    "test_precision": 0.5390625,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.004429678848283499,
+     "earliness_median": 9.0,
+     "earliness_mean": 7.4375
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.0,
+     "earliness_median": NaN,
+     "earliness_mean": NaN
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.004860267314702308,
+     "earliness_median": 9.0,
+     "earliness_mean": 7.4375
+    }
+   },
+   "clean_pose": {
+    "threshold": 0.25,
+    "val_precision": 0.46153846153846156,
+    "test_precision": 0.14285714285714285,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.0005537098560354374,
+     "earliness_median": 5.0,
+     "earliness_mean": 5.0
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.003125,
+     "earliness_median": 1.0,
+     "earliness_mean": 1.0
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.00030376670716889426,
+     "earliness_median": 9.0,
+     "earliness_mean": 9.0
+    }
+   },
+   "noisy_pose": {
+    "threshold": 0.21,
+    "val_precision": 0.15104602510460252,
+    "test_precision": 0.1787032156035846,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.03433001107419712,
+     "earliness_median": 3.0,
+     "earliness_mean": 4.790322580645161
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.103125,
+     "earliness_median": 3.0,
+     "earliness_mean": 4.090909090909091
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.02764277035236938,
+     "earliness_median": 4.0,
+     "earliness_mean": 5.043956043956044
+    }
+   }
+  },
+  "2": {
+   "epoch": 8,
+   "clean_space": {
+    "threshold": 0.93,
+    "val_precision": 0.75,
+    "test_precision": 0.5454545454545454,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.0027685492801771874,
+     "earliness_median": 9.5,
+     "earliness_mean": 7.1
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.0,
+     "earliness_median": NaN,
+     "earliness_mean": NaN
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.003037667071688943,
+     "earliness_median": 9.5,
+     "earliness_mean": 7.1
+    }
+   },
+   "clean_pose": {
+    "threshold": 0.29,
+    "val_precision": 0.3595505617977528,
+    "test_precision": 0.4166666666666667,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.0022148394241417496,
+     "earliness_median": 2.0,
+     "earliness_mean": 3.375
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.0125,
+     "earliness_median": 2.0,
+     "earliness_mean": 1.75
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.001215066828675577,
+     "earliness_median": 4.5,
+     "earliness_mean": 5.0
+    }
+   },
+   "noisy_pose": {
+    "threshold": 0.23,
+    "val_precision": 0.15744938047748563,
+    "test_precision": 0.18390386016023308,
+    "all": {
+     "n_onsets": 3612,
+     "detected": 0.042081949058693245,
+     "earliness_median": 4.0,
+     "earliness_mean": 5.026315789473684
+    },
+    "with_tell": {
+     "n_onsets": 320,
+     "detected": 0.128125,
+     "earliness_median": 3.0,
+     "earliness_mean": 4.536585365853658
+    },
+    "without_tell": {
+     "n_onsets": 3292,
+     "detected": 0.03371810449574727,
+     "earliness_median": 5.0,
+     "earliness_mean": 5.207207207207207
+    }
+   }
+  }
+ },
+ "aggregate": {
+  "clean_space": {
+   "test_precision": {
+    "mean": 0.5644042325428195,
+    "ci95": 0.09561548834672125
+   },
+   "all": {
+    "detected": {
+     "mean": 0.0035068290882244372,
+     "ci95": 0.002101098025221337
+    },
+    "earliness_median": {
+     "mean": 9.166666666666666,
+     "ci95": 0.7171087882826904
+    },
+    "earliness_mean": {
+     "mean": 7.12361111111111,
+     "ci95": 0.7521337827240692
+    },
+    "n_onsets": 3612
+   },
+   "with_tell": {
+    "detected": {
+     "mean": 0.0,
+     "ci95": 0.0
+    },
+    "earliness_median": {
+     "mean": NaN,
+     "ci95": NaN
+    },
+    "earliness_mean": {
+     "mean": NaN,
+     "ci95": NaN
+    },
+    "n_onsets": 320
+   },
+   "without_tell": {
+    "detected": {
+     "mean": 0.003847711624139327,
+     "ci95": 0.002305335986360714
+    },
+    "earliness_median": {
+     "mean": 9.166666666666666,
+     "ci95": 0.7171087882826904
+    },
+    "earliness_mean": {
+     "mean": 7.12361111111111,
+     "ci95": 0.7521337827240692
+    },
+    "n_onsets": 3292
+   }
+  },
+  "clean_pose": {
+   "test_precision": {
+    "mean": 0.25,
+    "ci95": 0.3633999435346788
+   },
+   "all": {
+    "detected": {
+     "mean": 0.0011074197120708748,
+     "ci95": 0.0023824212235305326
+    },
+    "earliness_median": {
+     "mean": 4.166666666666667,
+     "ci95": 4.702396794400441
+    },
+    "earliness_mean": {
+     "mean": 4.625,
+     "ci95": 2.7599373676435985
+    },
+    "n_onsets": 3612
+   },
+   "with_tell": {
+    "detected": {
+     "mean": 0.006250000000000001,
+     "ci95": 0.013445789780300445
+    },
+    "earliness_median": {
+     "mean": 1.6666666666666667,
+     "ci95": 1.4342175765653806
+    },
+    "earliness_mean": {
+     "mean": 1.5833333333333333,
+     "ci95": 1.292786253119545
+    },
+    "n_onsets": 320
+   },
+   "without_tell": {
+    "detected": {
+     "mean": 0.0006075334143377885,
+     "ci95": 0.0013070026517910515
+    },
+    "earliness_median": {
+     "mean": 7.5,
+     "ci95": 6.453979094544214
+    },
+    "earliness_mean": {
+     "mean": 7.666666666666667,
+     "ci95": 5.7368703062615225
+    },
+    "n_onsets": 3292
+   }
+  },
+  "noisy_pose": {
+   "test_precision": {
+    "mean": 0.1588535213786369,
+    "ci95": 0.09681036843219938
+   },
+   "all": {
+    "detected": {
+     "mean": 0.027593207825765964,
+     "ci95": 0.046667152775104706
+    },
+    "earliness_median": {
+     "mean": 3.3333333333333335,
+     "ci95": 1.4342175765653808
+    },
+    "earliness_mean": {
+     "mean": 4.7504736596048325,
+     "ci95": 0.7397094259868034
+    },
+    "n_onsets": 3612
+   },
+   "with_tell": {
+    "detected": {
+     "mean": 0.08645833333333335,
+     "ci95": 0.1292786253119545
+    },
+    "earliness_median": {
+     "mean": 2.6666666666666665,
+     "ci95": 1.4342175765653808
+    },
+    "earliness_mean": {
+     "mean": 3.8387944485505456,
+     "ci95": 2.1172043030387355
+    },
+    "n_onsets": 320
+   },
+   "without_tell": {
+    "detected": {
+     "mean": 0.02187120291616039,
+     "ci95": 0.03864692876578134
+    },
+    "earliness_median": {
+     "mean": 5.166666666666667,
+     "ci95": 3.1258047396491513
+    },
+    "earliness_mean": {
+     "mean": 5.226578226578226,
+     "ci95": 0.47953301658357705
+    },
+    "n_onsets": 3292
+   }
+  }
+ }
+}

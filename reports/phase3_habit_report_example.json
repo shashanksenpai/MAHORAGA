@@ -1,0 +1,167 @@
+{
+ "n_actions": 148,
+ "patterns": [
+  {
+   "type": "transition",
+   "context": [
+    "jab",
+    "cross"
+   ],
+   "next": "lead_hook",
+   "probability": 1.0,
+   "support": 17,
+   "lift": 7.79,
+   "score": 3.594,
+   "text": "after jab, cross: lead_hook 100%, n=17"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "step_back"
+   ],
+   "next": "step_fwd",
+   "probability": 0.692,
+   "support": 13,
+   "lift": 8.54,
+   "score": 2.204,
+   "text": "after step_back: step_fwd 69%, n=13"
+  },
+  {
+   "type": "range",
+   "context": [
+    "mid (1.2-1.5 m)"
+   ],
+   "next": "step_fwd",
+   "probability": 0.522,
+   "support": 23,
+   "lift": 6.43,
+   "score": 2.113,
+   "text": "at mid (1.2-1.5 m): step_fwd 52%, n=23"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "jab"
+   ],
+   "next": "cross",
+   "probability": 0.567,
+   "support": 30,
+   "lift": 2.89,
+   "score": 2.031,
+   "text": "after jab: cross 57%, n=30"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "guard"
+   ],
+   "next": "jab",
+   "probability": 0.609,
+   "support": 23,
+   "lift": 3.0,
+   "score": 1.947,
+   "text": "after guard: jab 61%, n=23"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "guard",
+    "jab"
+   ],
+   "next": "cross",
+   "probability": 0.714,
+   "support": 14,
+   "lift": 3.65,
+   "score": 1.939,
+   "text": "after guard, jab: cross 71%, n=14"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "lead_hook",
+    "step_back"
+   ],
+   "next": "step_fwd",
+   "probability": 0.714,
+   "support": 7,
+   "lift": 8.81,
+   "score": 1.675,
+   "text": "after lead_hook, step_back: step_fwd 71%, n=7"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "lead_uppercut"
+   ],
+   "next": "cross",
+   "probability": 1.0,
+   "support": 4,
+   "lift": 5.1,
+   "score": 1.608,
+   "text": "after lead_uppercut: cross 100%, n=4"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "cross",
+    "step_back"
+   ],
+   "next": "step_fwd",
+   "probability": 0.75,
+   "support": 4,
+   "lift": 9.25,
+   "score": 1.338,
+   "text": "after cross, step_back: step_fwd 75%, n=4"
+  },
+  {
+   "type": "transition",
+   "context": [
+    "lead_uppercut",
+    "cross"
+   ],
+   "next": "guard",
+   "probability": 0.75,
+   "support": 4,
+   "lift": 4.83,
+   "score": 1.189,
+   "text": "after lead_uppercut, cross: guard 75%, n=4"
+  }
+ ],
+ "after_burst": [
+  {
+   "action": "step_back",
+   "probability": 0.394,
+   "support": 13
+  },
+  {
+   "action": "guard",
+   "probability": 0.242,
+   "support": 8
+  },
+  {
+   "action": "slip",
+   "probability": 0.152,
+   "support": 5
+  },
+  {
+   "action": "step_lead",
+   "probability": 0.152,
+   "support": 5
+  },
+  {
+   "action": "pivot",
+   "probability": 0.061,
+   "support": 2
+  }
+ ],
+ "tempo": {
+  "median_gap_frames": 0.0,
+  "mean_strikes_per_burst": 2.64,
+  "strike_share": 0.588
+ },
+ "tells": [],
+ "fighter": {
+  "id": 56,
+  "style": "boxing_orthodox"
+ }
+}

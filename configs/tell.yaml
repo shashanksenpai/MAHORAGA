@@ -1,0 +1,17 @@
+# Tell detector (Phase 3): from the pose frames so far, which technique starts within `horizon`
+# frames? Paths follow recognizer.yaml (FIGHTKIT_DATA_DIR / FIGHTKIT_CKPT_DIR).
+data_dir: data/fightkit_v1
+ckpt_dir: checkpoints/recognizer
+horizon: 10                 # frames ahead that count as "upcoming"
+window: 256
+batch: 32
+epochs: 8
+lr: 2.0e-3
+weight_decay: 1.0e-2
+warmup_steps: 60
+grad_clip: 1.0
+class_weight_power: 0.5
+val_every_k_clips: 4
+precision_target: 0.8       # alert threshold chosen on validation to reach this precision
+tell_window: 6              # an onset "has a tell" if a cue label lies in the 6 frames before it
+model: {width: 96, kernel: 3, dilations: [1, 2, 4, 8], dropout: 0.1}

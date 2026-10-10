@@ -1,0 +1,13 @@
+# Habit / tell models (Phase 3). Token streams are simulated fresh (no skeletons needed), split by
+# fighter exactly like the main dataset: train fighters feed training, val picks hyper-parameters,
+# test/novel fighters are never seen. Test/novel get several independent bouts ("seeds") per
+# fighter, which are the replicates the 95% confidence intervals are computed over.
+tokens_dir: data/fightkit_v1/tokens
+bout_frames: 2700
+bouts_per_fighter: {train: 8, val: 3, test: 5, novel: 5}
+seed_base: 424242
+dist_edges: [0.9, 1.2, 1.5, 1.9]      # metres between stance centres -> 5 distance buckets
+ngram_order: 4
+adapt_points: [5, 10, 20, 40, 80]     # observed actions at which the adaptation curve is read
+adapt_window: 5                       # predictions made with n .. n+window-1 actions observed
+gru: {hidden: 128, emb: 32, layers: 1, dropout: 0.1, epochs: 20, lr: 3.0e-3, batch: 32, seeds: 5}
