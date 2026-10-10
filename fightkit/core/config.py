@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-__all__ = ["config_dir", "load_yaml", "repo_root", "resolve_path"]
+__all__ = ["config_dir", "data_path", "load_yaml", "repo_root", "resolve_path"]
 
 
 def repo_root() -> Path:
@@ -27,6 +27,17 @@ def load_yaml(name: str | Path) -> Any:
         p = config_dir() / name
     with open(p, encoding="utf-8") as f:
         return yaml.safe_load(f)
+
+
+def data_path(rel: str | Path) -> Path:
+    """Where a configured data folder lives: ``$FIGHTKIT_DATA_DIR/<name>`` if that variable is set
+    (e.g. a Drive folder on Colab), else ``<repo>/<rel>``. The dataset builder and every trainer
+    use this one rule, so they always agree."""
+    base = os.environ.get("FIGHTKIT_DATA_DIR")
+    rel = Path(rel)
+    if rel.is_absolute():
+        return rel
+    return Path(base) / rel.name if base else repo_root() / rel
 
 
 def resolve_path(p: str | Path, base: Path | None = None) -> Path:

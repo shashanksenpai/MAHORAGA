@@ -24,8 +24,17 @@ def _techs(events) -> set[str]:
 
 def test_at_least_eight_styles_and_a_habitless_control() -> None:
     assert len(CAT.styles) >= 8
-    assert {"boxing_orthodox", "boxing_southpaw", "muay_thai", "kickboxing", "taekwondo", "karate",
-            "mma_striker", "freestyle", "random_control"} <= set(CAT.styles)  # fmt: skip
+    assert {
+        "boxing_orthodox",
+        "boxing_southpaw",
+        "muay_thai",
+        "kickboxing",
+        "taekwondo",
+        "karate",
+        "mma_striker",
+        "freestyle",
+        "random_control",
+    } <= set(CAT.styles)
     ctl = _fighter("random_control")
     assert ctl.habitless and not ctl.combos and not ctl.tells and not ctl.weaknesses
 
@@ -96,8 +105,17 @@ def test_timelines_are_valid_and_render_cleanly() -> None:
                 if "phases" in e.params:
                     assert sum(e.params["phases"]) == e.dur
                 end = e.start + e.dur
-        motions.append(synthesize(fight.subject, a.make_body(), rng, 450, fight.subject_root0,
-                                  fight.subject_heading0, TS))  # fmt: skip
+        motions.append(
+            synthesize(
+                fight.subject,
+                a.make_body(),
+                rng,
+                450,
+                fight.subject_root0,
+                fight.subject_heading0,
+                TS,
+            )
+        )
         tr = trace(
             fight.partner, b.make_body(), 450, fight.partner_root0, fight.partner_heading0, TS
         )
@@ -133,8 +151,15 @@ def test_a_planted_tell_precedes_its_technique() -> None:
     f, g = _forced()
     f.tells = [dict(tell="shoulder_dip", tech="cross", lead=4, prob=1.0, amp=1.0)]
     fight = simulate_fight(f, g, 900, make_rng(1, "tell"), CAT, TS)
-    m = synthesize(fight.subject, f.make_body(), make_rng(1, "tell2"), 900, fight.subject_root0,
-                   fight.subject_heading0, TS)  # fmt: skip
+    m = synthesize(
+        fight.subject,
+        f.make_body(),
+        make_rng(1, "tell2"),
+        900,
+        fight.subject_root0,
+        fight.subject_heading0,
+        TS,
+    )
     crosses = [e for e in fight.subject if e.tech == "cross" and "overlays" in e.params]
     assert crosses, "forced tell never fired"
     for e in crosses[:5]:
@@ -147,8 +172,15 @@ def test_a_planted_weakness_manifests_after_the_trigger() -> None:
         dict(name="drops_rear_hand_after_cross", prob=1.0, drop=[-0.08, -0.2, 0.0], frames=22)
     ]
     fight = simulate_fight(f, g, 900, make_rng(2, "weak"), CAT, TS)
-    m = synthesize(fight.subject, f.make_body(), make_rng(2, "weak2"), 900, fight.subject_root0,
-                   fight.subject_heading0, TS)  # fmt: skip
+    m = synthesize(
+        fight.subject,
+        f.make_body(),
+        make_rng(2, "weak2"),
+        900,
+        fight.subject_root0,
+        fight.subject_heading0,
+        TS,
+    )
     crosses = [e for e in fight.subject if e.tech == "cross"]
     assert crosses and (m.weak > 0).any()
     wid = CAT.weakness_id("drops_rear_hand_after_cross")

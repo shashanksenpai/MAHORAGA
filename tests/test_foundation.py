@@ -41,6 +41,23 @@ def test_device_resolution() -> None:
     assert isinstance(describe_device(), str)
 
 
+def test_data_path_follows_the_env_var_for_every_consumer(monkeypatch, tmp_path) -> None:
+    from fightkit.core.config import data_path, repo_root
+    from fightkit.gen.dataset import resolve_out
+    from fightkit.train.recognizer import data_dir
+
+    monkeypatch.delenv("FIGHTKIT_DATA_DIR", raising=False)
+    assert data_path("data/fightkit_v1") == repo_root() / "data" / "fightkit_v1"
+    monkeypatch.setenv("FIGHTKIT_DATA_DIR", str(tmp_path))
+    cfg = {"out_dir": "data/fightkit_v1", "data_dir": "data/fightkit_v1"}
+    assert data_path("data/fightkit_v1") == tmp_path / "fightkit_v1"
+    assert (
+        resolve_out(cfg) == data_dir(cfg) == tmp_path / "fightkit_v1"
+    )  # builder and trainer agree
+    assert data_path(tmp_path / "abs") == tmp_path / "abs"
+    assert data_dir(cfg, str(tmp_path / "x")) == tmp_path / "x"  # explicit override wins
+
+
 def test_logger_namespaced() -> None:
     log = get_logger("tests.demo")
     assert log.name == "fightkit.tests.demo"

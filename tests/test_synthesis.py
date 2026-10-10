@@ -54,9 +54,23 @@ def test_idle_and_bone_lengths_of_a_long_clean_run() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["jab", "cross", "lead_hook", "rear_hook", "mid_kick", "high_kick", "slip", "step_lead",
-             "step_rear", "duck", "superman_punch", "teep", "pivot"],
-)  # fmt: skip
+    "name",
+    [
+        "jab",
+        "cross",
+        "lead_hook",
+        "rear_hook",
+        "mid_kick",
+        "high_kick",
+        "slip",
+        "step_lead",
+        "step_rear",
+        "duck",
+        "superman_punch",
+        "teep",
+        "pivot",
+    ],
+)
 def test_southpaw_is_an_exact_mirror_with_the_same_labels(name: str) -> None:
     kw = {"dir": "rear"} if name == "slip" else {}
     orth, south = _one(name, Body(southpaw=False), **kw), _one(name, Body(southpaw=True), **kw)
@@ -161,12 +175,17 @@ def test_phase1_gates_over_a_randomised_technique_library() -> None:
             continue
         for k in range(4):
             body = Body(
-                height=float(rng.uniform(1.55, 1.95)), build=float(rng.uniform(0.85, 1.2)),
-                reach=float(rng.uniform(0.95, 1.08)), southpaw=bool(k % 2),
-            )  # fmt: skip
+                height=float(rng.uniform(1.55, 1.95)),
+                build=float(rng.uniform(0.85, 1.2)),
+                reach=float(rng.uniform(0.95, 1.08)),
+                southpaw=bool(k % 2),
+            )
             dur = 30 if t.free else max(6, round(t.total_frames / rng.uniform(0.9, 1.1)))
-            p = {"amp": float(rng.uniform(0.94, 1.06)), "height": float(rng.uniform(0.85, 1.0)),
-                 "dist": float(rng.uniform(0.75, 1.2))}  # fmt: skip
+            p = {
+                "amp": float(rng.uniform(0.94, 1.06)),
+                "height": float(rng.uniform(0.85, 1.0)),
+                "dist": float(rng.uniform(0.75, 1.2)),
+            }
             if t.name == "pivot":
                 p["turn"] = float(rng.uniform(-0.8, 0.8))
             motions.append(synthesize([Event(t.name, 12, dur, p)], body, rng, 12 + dur + 14))

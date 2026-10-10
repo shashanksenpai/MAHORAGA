@@ -64,22 +64,77 @@ def test_mediapipe_adapter() -> None:
 
 
 def test_bvh_name_mapping_mixamo_and_cmu() -> None:
-    mixamo = [f"mixamorig:{n}" for n in (
-        "Hips", "Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "LeftArm",
-        "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand",
-        "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg",
-        "RightFoot", "RightToeBase")]  # fmt: skip
+    mixamo = [
+        f"mixamorig:{n}"
+        for n in (
+            "Hips",
+            "Spine",
+            "Spine1",
+            "Spine2",
+            "Neck",
+            "Head",
+            "LeftShoulder",
+            "LeftArm",
+            "LeftForeArm",
+            "LeftHand",
+            "RightShoulder",
+            "RightArm",
+            "RightForeArm",
+            "RightHand",
+            "LeftUpLeg",
+            "LeftLeg",
+            "LeftFoot",
+            "LeftToeBase",
+            "RightUpLeg",
+            "RightLeg",
+            "RightFoot",
+            "RightToeBase",
+        )
+    ]
     m = bvh_to_skeleton_map(mixamo)
-    for joint, name in {"pelvis": "Hips", "l_hip": "LeftUpLeg", "r_knee": "RightLeg",
-                        "l_ankle": "LeftFoot", "r_foot": "RightToeBase", "l_collar": "LeftShoulder",
-                        "r_shoulder": "RightArm", "l_elbow": "LeftForeArm", "r_wrist": "RightHand",
-                        "neck": "Neck", "head": "Head", "spine1": "Spine", "spine2": "Spine1",
-                        "spine3": "Spine2"}.items():  # fmt: skip
+    for joint, name in {
+        "pelvis": "Hips",
+        "l_hip": "LeftUpLeg",
+        "r_knee": "RightLeg",
+        "l_ankle": "LeftFoot",
+        "r_foot": "RightToeBase",
+        "l_collar": "LeftShoulder",
+        "r_shoulder": "RightArm",
+        "l_elbow": "LeftForeArm",
+        "r_wrist": "RightHand",
+        "neck": "Neck",
+        "head": "Head",
+        "spine1": "Spine",
+        "spine2": "Spine1",
+        "spine3": "Spine2",
+    }.items():
         assert mixamo[m[J[joint]]] == f"mixamorig:{name}", joint
-    cmu = ["Hips", "LHipJoint", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RHipJoint",
-           "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "LowerBack", "Spine", "Spine1",
-           "Neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder",
-           "RightArm", "RightForeArm", "RightHand"]  # fmt: skip
+    cmu = [
+        "Hips",
+        "LHipJoint",
+        "LeftUpLeg",
+        "LeftLeg",
+        "LeftFoot",
+        "LeftToeBase",
+        "RHipJoint",
+        "RightUpLeg",
+        "RightLeg",
+        "RightFoot",
+        "RightToeBase",
+        "LowerBack",
+        "Spine",
+        "Spine1",
+        "Neck",
+        "Head",
+        "LeftShoulder",
+        "LeftArm",
+        "LeftForeArm",
+        "LeftHand",
+        "RightShoulder",
+        "RightArm",
+        "RightForeArm",
+        "RightHand",
+    ]
     m = bvh_to_skeleton_map(cmu)
     assert cmu[m[J["spine1"]]] == "LowerBack" and cmu[m[J["spine3"]]] == "Spine1"
     assert cmu[m[J["l_hip"]]] == "LeftUpLeg" and cmu[m[J["r_shoulder"]]] == "RightArm"

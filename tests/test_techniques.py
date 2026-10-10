@@ -19,13 +19,42 @@ def test_vocabulary_size_and_ids() -> None:
 
 def test_required_techniques_present() -> None:
     required = {
-        "idle", "guard", "step_fwd", "step_back", "step_lead", "step_rear", "pivot", "slip", "duck",
-        "lean_back", "parry", "block_high", "block_body", "shin_check", "jab", "cross", "lead_hook",
-        "rear_hook", "lead_uppercut", "rear_uppercut", "overhand", "superman_punch",
-        "spinning_backfist", "teep", "low_kick", "mid_kick", "high_kick", "side_kick", "hook_kick",
-        "spinning_back_kick", "axe_kick", "elbow_horizontal", "elbow_downward", "knee_straight",
+        "idle",
+        "guard",
+        "step_fwd",
+        "step_back",
+        "step_lead",
+        "step_rear",
+        "pivot",
+        "slip",
+        "duck",
+        "lean_back",
+        "parry",
+        "block_high",
+        "block_body",
+        "shin_check",
+        "jab",
+        "cross",
+        "lead_hook",
+        "rear_hook",
+        "lead_uppercut",
+        "rear_uppercut",
+        "overhand",
+        "superman_punch",
+        "spinning_backfist",
+        "teep",
+        "low_kick",
+        "mid_kick",
+        "high_kick",
+        "side_kick",
+        "hook_kick",
+        "spinning_back_kick",
+        "axe_kick",
+        "elbow_horizontal",
+        "elbow_downward",
+        "knee_straight",
         "clinch_knee",
-    }  # fmt: skip
+    }
     assert required <= set(TS.names)
 
 

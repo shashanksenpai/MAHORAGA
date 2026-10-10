@@ -14,14 +14,13 @@ same split. Novel techniques (and the freestyle style) exist only in the ``novel
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from fightkit.core.config import load_yaml, resolve_path
+from fightkit.core.config import data_path, load_yaml
 from fightkit.core.rng import derive_seed, make_rng
 from fightkit.core.skeleton import EDGES, JOINT_NAMES, MIRROR_PERM, PARENTS
 from fightkit.core.techniques import PHASES, TechniqueSet, load_techniques
@@ -68,8 +67,7 @@ ARRAY_SPEC = {
 def resolve_out(cfg: dict[str, Any], override: str | Path | None = None) -> Path:
     if override is not None:
         return Path(override)
-    base = os.environ.get("FIGHTKIT_DATA_DIR")
-    return resolve_path(cfg["out_dir"], Path(base) if base else None)
+    return data_path(cfg["out_dir"])
 
 
 # ----------------------------------------------------------------------------- fighters

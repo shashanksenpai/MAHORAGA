@@ -1,0 +1,20 @@
+# Move recognizer (Phase 2). Paths: FIGHTKIT_DATA_DIR / FIGHTKIT_CKPT_DIR override these, so the
+# same config runs locally and on Colab (point both at Drive).
+data_dir: data/fightkit_v1
+ckpt_dir: checkpoints/recognizer
+window: 256            # training crop (frames); the TCN receptive field is 253
+batch: 32
+epochs: 14
+lr: 2.0e-3
+weight_decay: 1.0e-2
+warmup_steps: 100
+grad_clip: 1.0
+label_smoothing: 0.05
+class_weight_power: 0.5     # weights = frequency ** -power over classes seen in training
+loss_weights: {phase: 0.3, antic: 0.5}
+antic_max_progress: 0.75    # anticipation head trains on the first 75% of startup+active
+val_every_k_clips: 4        # validation subset (every k-th clip) to keep epochs cheap
+models:
+  tcn: {width: 128, kernel: 3, dilations: [1, 2, 4, 8, 16, 32], dropout: 0.1}
+  mlp: {width: 256, dropout: 0.1}
+  bigru: {width: 96, layers: 2, dropout: 0.1}

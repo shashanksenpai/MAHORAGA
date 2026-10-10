@@ -47,8 +47,13 @@ def test_render_frame_draws_a_figure() -> None:
 
 
 def test_technique_sheet_smoke(tmp_path) -> None:
-    out = technique_sheet(tmp_path / "s.png", names=["jab", "high_kick", "step_fwd"], cols=3,
-                          cell=(120, 140), azimuths=(-0.75,))  # fmt: skip
+    out = technique_sheet(
+        tmp_path / "s.png",
+        names=["jab", "high_kick", "step_fwd"],
+        cols=3,
+        cell=(120, 140),
+        azimuths=(-0.75,),
+    )
     import cv2
 
     im = cv2.imread(str(out))
