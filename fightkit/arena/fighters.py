@@ -38,7 +38,9 @@ class Counter:
     """A learned rule: when the opponent does ``trigger``, answer with ``response``.
 
     ``when`` is ``start`` (seen during its wind-up: defend, then fire back) or ``recovery`` (punish
-    the opening after it). ``p`` is how often the rule fires; ``origin`` explains it in the UI.
+    the opening after it). ``delay`` frames of guard come first, which times a defence for the
+    *next* move of a combo the opponent is known to throw. ``p`` is how often the rule fires;
+    ``origin`` explains it in the UI.
     """
 
     trigger: str
@@ -46,6 +48,7 @@ class Counter:
     response: list[str]
     p: float = 0.8
     origin: str = ""
+    delay: int = 0
 
 
 @dataclass
@@ -138,6 +141,8 @@ class StylePolicy:
 
     def _pop(self, arena: Arena, me: int) -> Act:
         name, tag = self.queue.pop(0)
+        if name.startswith("__wait:"):  # timed pause before a counter (guard up meanwhile)
+            return Act("guard", hold=max(3, int(name.split(":")[1])), tag=tag)
         tech = arena.ts[name]
         if tech.damage > 0 and not self._in_reach(arena, name, 0.15):
             # out of range mid-combo: close the distance instead of swinging at air
@@ -197,7 +202,8 @@ class StylePolicy:
             self.reacted.add((key, id(rule)))
             if self.rng.random() >= rule.p:
                 continue
-            self._queue(list(rule.response), f"counter:{rule.trigger}")
+            wait = [f"__wait:{rule.delay}"] if rule.delay >= 3 else []
+            self._queue(wait + list(rule.response), f"counter:{rule.trigger}")
             if rule.when == "start":
                 self.reacted.add(key)
             return self._pop(arena, me)

@@ -1,0 +1,22 @@
+# Mahoraga's eyes: the Phase 2 causal TCN retrained on rendered arena rounds (41 arena techniques).
+# `python -m fightkit.arena.dataset` builds the data, then
+# `python -m fightkit.train.recognizer --config arena_recognizer.yaml --model tcn --seed 0`.
+techniques: arena_techniques.yaml
+data_dir: data/arena_v1
+ckpt_dir: checkpoints/arena
+window: 256
+batch: 32
+epochs: 18
+lr: 2.0e-3
+weight_decay: 1.0e-2
+warmup_steps: 100
+grad_clip: 1.0
+label_smoothing: 0.05
+class_weight_power: 0.5
+loss_weights: {phase: 0.3, antic: 0.5}
+antic_max_progress: 0.75
+val_every_k_clips: 2
+models:
+  tcn: {width: 128, kernel: 3, dilations: [1, 2, 4, 8, 16, 32], dropout: 0.1}
+  mlp: {width: 256, dropout: 0.1}
+  bigru: {width: 96, layers: 2, dropout: 0.1}

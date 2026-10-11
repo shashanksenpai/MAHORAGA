@@ -163,7 +163,7 @@ def train(args: argparse.Namespace) -> Path:
             cfg[key] = getattr(args, key)
     if getattr(args, "val_every", None):
         cfg["val_every_k_clips"] = args.val_every
-    ts = load_techniques()
+    ts = load_techniques(cfg.get("techniques", "techniques.yaml"))
     n_cls = len(ts)
     root = data_dir(cfg, args.data_dir)
     run = Path(args.out) if args.out else ckpt_dir(cfg) / f"{args.model}_s{args.seed}"
@@ -298,7 +298,7 @@ def load_checkpoint(path: str | Path, device=None):
     model = build_model(
         ck["model_name"],
         POSE_DIM + SPACE_DIM,
-        len(load_techniques()),
+        len(load_techniques(cfg.get("techniques", "techniques.yaml"))),
         **cfg["models"][ck["model_name"]],
     )
     model.load_state_dict(ck["model"])

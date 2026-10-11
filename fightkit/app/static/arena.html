@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahoraga Arena</title>
+<link rel="stylesheet" href="/static/arena.css">
+<script type="importmap">
+{ "imports": { "three": "/static/vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<!-- ============================================================ HUD -->
+<div id="hud" hidden>
+  <div class="bars">
+    <div class="fighter left">
+      <div class="who"><span class="lvl" id="lvl">LV 1</span><b id="nameA">MAHORAGA</b><small id="styleA">Beginner</small></div>
+      <div class="hp"><i id="hpA"></i><em id="hpAtxt">100</em></div>
+      <div class="move" id="moveA"></div>
+    </div>
+    <div class="center">
+      <div class="round" id="roundTxt">ROUND 1</div>
+      <div class="clock" id="clock">0:45</div>
+      <div class="pips" id="pips"></div>
+    </div>
+    <div class="fighter right">
+      <div class="who"><small id="styleB">Boxing</small><b id="nameB">OPPONENT</b></div>
+      <div class="hp"><em id="hpBtxt">100</em><i id="hpB"></i></div>
+      <div class="move" id="moveB"></div>
+    </div>
+  </div>
+  <div id="counterFlash"></div>
+</div>
+
+<!-- ============================================================ mind panel -->
+<aside id="mind" hidden>
+  <header><span class="glyph">◈</span> MAHORAGA <span class="dim">// NEURAL LOG</span></header>
+  <section id="mSkill"></section>
+  <section><h4>WHAT I NOTICED</h4><div id="mInsights" class="list"></div></section>
+  <section><h4>COUNTERS IN USE</h4><div id="mCounters" class="list"></div></section>
+  <section><h4>IMAGINED SPARRING</h4><canvas id="evoChart" height="90"></canvas><div id="mEvo" class="sub"></div></section>
+  <section><h4>TECHNIQUES ACQUIRED</h4><div id="mMoves" class="list"></div></section>
+  <section><h4>EYES</h4><div id="mEyes" class="sub"></div></section>
+</aside>
+
+<!-- ============================================================ transport -->
+<div id="transport" hidden>
+  <button id="play" aria-label="Play or pause">❚❚</button>
+  <div id="track"><canvas id="timeline" height="34"></canvas></div>
+  <select id="speed" aria-label="Playback speed">
+    <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+    <option value="1" selected>1×</option><option value="1.5">1.5×</option>
+  </select>
+  <button id="cam" title="Camera: cinematic / free">◎ CINEMATIC</button>
+</div>
+
+<!-- ============================================================ banners -->
+<div id="banner"><div class="b1"></div><div class="b2"></div></div>
+
+<!-- ============================================================ start -->
+<div id="start" class="screen">
+  <div class="brand"><span class="glyph">◈</span> MAHORAGA<small>ADAPTIVE COMBAT INTELLIGENCE</small></div>
+  <p class="lede">Mahoraga starts as a beginner. He watches every exchange, models his opponent, spars against that model in his mind, and comes back stronger each round.</p>
+  <h3>CHOOSE AN OPPONENT</h3>
+  <div id="cards"></div>
+  <div class="opts">
+    <label>Rounds <select id="nRounds"><option>3</option><option selected>4</option><option>5</option></select></label>
+    <label>Seed <input id="seed" type="number" value="1" min="0" max="99999"></label>
+    <button id="go" class="primary" disabled>ENTER THE ARENA</button>
+  </div>
+  <div id="err" role="alert" hidden></div>
+</div>
+
+<!-- ============================================================ adaptation -->
+<div id="adapt" class="screen" hidden>
+  <div class="brand small"><span class="glyph spin">◈</span> ADAPTING</div>
+  <div id="aResult" class="result"></div>
+  <div id="aStage" class="stage"></div>
+  <div class="prog"><i id="aProg"></i></div>
+  <div class="cols">
+    <div><h4>NOTICED</h4><div id="aInsights" class="list"></div></div>
+    <div><h4>NEW PLAN</h4><div id="aPlan" class="list"></div></div>
+  </div>
+  <button id="next" class="primary" disabled>NEXT ROUND ▸</button>
+</div>
+
+<!-- ============================================================ summary -->
+<div id="summary" class="screen" hidden>
+  <div class="brand"><span class="glyph">◈</span> FIGHT OVER</div>
+  <div id="sResult" class="result"></div>
+  <canvas id="sChart" width="560" height="200"></canvas>
+  <div id="sNotes" class="list"></div>
+  <div class="opts"><button id="again" class="primary">NEW FIGHT</button><button id="replay">REPLAY LAST ROUND</button></div>
+</div>
+
+<div id="loading" hidden><div class="ring"></div><span id="loadTxt">COMPUTING</span></div>
+<script type="module" src="/static/arena.js"></script>
+</body>
+</html>

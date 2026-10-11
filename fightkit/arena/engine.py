@@ -118,14 +118,20 @@ class Fighter:
 
 
 def compute_reach(
-    table: PoseTable, ts: TechniqueSet, grid: np.ndarray | None = None
+    table: PoseTable, ts: TechniqueSet, grid: np.ndarray | None = None, only=None
 ) -> dict[int, tuple[float, float]]:
-    """Stance-centre distances at which each attack can touch a guarding opponent face to face."""
+    """Stance-centre distances at which each attack can touch a guarding opponent face to face.
+
+    ``only`` restricts the computation to those technique ids (e.g. newly composed ones).
+    """
     grid = np.arange(0.4, 2.4, 0.02) if grid is None else grid
     body = Body(height=1.72)
     out: dict[int, tuple[float, float]] = {}
     guard = table.local(ts["guard"], 1.5)
+    keep = set(only) if only is not None else None
     for t in ts:
+        if keep is not None and t.id not in keep:
+            continue
         tip = strike_tip(t, "", False)
         if tip is None:
             continue

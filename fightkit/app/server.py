@@ -57,6 +57,12 @@ class SimReq(BaseModel):
     frames: int = Field(900, ge=150, le=1350)
 
 
+class ArenaReq(BaseModel):
+    opponent: str
+    rounds: int = Field(4, ge=2, le=6)
+    seed: int = Field(1, ge=0, le=99999)
+
+
 class RenameReq(BaseModel):
     provisional: str
     name: str = Field(min_length=1, max_length=40)
@@ -202,6 +208,62 @@ def create_app() -> FastAPI:
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="fightkit_{rid}.json"'},
         )
+
+    # ------------------------------------------------------------------ Mahoraga arena
+    fights: dict[str, dict[str, Any]] = {}
+
+    @app.get("/arena", include_in_schema=False)
+    def arena_page() -> FileResponse:
+        return FileResponse(STATIC / "arena.html")
+
+    @app.get("/api/arena/fighters")
+    def arena_fighters() -> dict[str, Any]:
+        from fightkit.arena.fighters import load_fighters
+
+        out = []
+        for s in load_fighters().values():
+            moves = sorted({m for _, c in s.combos for m in c}, key=lambda m: m)
+            out.append(dict(id=s.id, name=s.name, style=s.style, color=s.color, body=s.body,
+                            moves=moves, tempo=s.tempo, range=s.range[0]))  # fmt: skip
+        return {"fighters": out}
+
+    @app.post("/api/arena/start")
+    def arena_start(req: ArenaReq) -> dict[str, str]:
+        from fightkit.arena.session import Session
+
+        sess = guarded(Session, req.opponent, req.rounds, req.seed)
+        fid = uuid.uuid4().hex[:8]
+        rec: dict[str, Any] = {"session": sess, "packets": [], "error": None, "done": False}
+        with lock:
+            fights[fid] = rec
+            while len(fights) > 3:  # keep memory bounded: drop the oldest fight
+                fights.pop(next(iter(fights)))
+
+        def work() -> None:
+            try:
+                for p in sess.rounds():
+                    rec["packets"].append(clean(p))
+            except Exception as e:  # noqa: BLE001  (reported to the client)
+                rec["error"] = f"{type(e).__name__}: {e}"
+            rec["done"] = True
+
+        threading.Thread(target=work, daemon=True).start()
+        return {"fight": fid}
+
+    @app.get("/api/arena/{fid}/status")
+    def arena_status(fid: str) -> dict[str, Any]:
+        rec = fights.get(fid)
+        if rec is None:
+            raise HTTPException(404, "unknown fight")
+        return dict(available=len(rec["packets"]), done=rec["done"], error=rec["error"],
+                    stage=rec["session"].status)  # fmt: skip
+
+    @app.get("/api/arena/{fid}/packet/{i}")
+    def arena_packet(fid: str, i: int) -> JSONResponse:
+        rec = fights.get(fid)
+        if rec is None or not 0 <= i < len(rec["packets"]):
+            raise HTTPException(404, "not ready")
+        return JSONResponse(rec["packets"][i])
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
