@@ -1,0 +1,1485 @@
+{
+ "rounds": 4,
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "test_rounds": 12,
+ "fights": [
+  {
+   "opponent": "kade",
+   "seed": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      12.3,
+      55.2
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 1.1
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      -6.0,
+      39.4
+     ],
+     "ko": 1268,
+     "counters_fired": 7,
+     "overlap_cm": 12.3
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      14.6,
+      12.1
+     ],
+     "ko": null,
+     "counters_fired": 9,
+     "overlap_cm": 9.5
+    },
+    {
+     "round": 4,
+     "winner": 1,
+     "hp": [
+      5.4,
+      7.7
+     ],
+     "ko": null,
+     "counters_fired": 6,
+     "overlap_cm": 3.2
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.967,
+     "learned_net": -22.15062499999998,
+     "skill_only_net": -50.88750000000002,
+     "learned_win": 0.16666666666666666,
+     "skill_only_win": 0.0,
+     "counters": 2,
+     "new_moves": [
+      "lead_hook"
+     ],
+     "seconds": 44.6
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.951,
+     "learned_net": -33.517083333333325,
+     "skill_only_net": -45.28416666666667,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 2,
+     "new_moves": [
+      "rear_body_hook"
+     ],
+     "seconds": 42.6
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.952,
+     "learned_net": -19.057916666666657,
+     "skill_only_net": -55.62104166666668,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.0,
+     "counters": 3,
+     "new_moves": [],
+     "seconds": 44.7
+    }
+   ]
+  },
+  {
+   "opponent": "kade",
+   "seed": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      19.9,
+      53.2
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 0.6
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      4.6,
+      6.1
+     ],
+     "ko": null,
+     "counters_fired": 5,
+     "overlap_cm": 10.3
+    },
+    {
+     "round": 3,
+     "winner": 1,
+     "hp": [
+      -1.6,
+      72.1
+     ],
+     "ko": 1054,
+     "counters_fired": 1,
+     "overlap_cm": 1.7
+    },
+    {
+     "round": 4,
+     "winner": 1,
+     "hp": [
+      0.8,
+      5.2
+     ],
+     "ko": null,
+     "counters_fired": 5,
+     "overlap_cm": 5.3
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.951,
+     "learned_net": -49.710000000000015,
+     "skill_only_net": -52.22645833333333,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.0,
+     "counters": 1,
+     "new_moves": [
+      "lead_hook",
+      "rear_uppercut"
+     ],
+     "seconds": 43.4
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.959,
+     "learned_net": -19.41395833333333,
+     "skill_only_net": -53.813750000000006,
+     "learned_win": 0.25,
+     "skill_only_win": 0.0,
+     "counters": 3,
+     "new_moves": [
+      "rear_body_hook"
+     ],
+     "seconds": 41.2
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.959,
+     "learned_net": -12.199374999999995,
+     "skill_only_net": -49.607499999999995,
+     "learned_win": 0.3333333333333333,
+     "skill_only_win": 0.0,
+     "counters": 5,
+     "new_moves": [],
+     "seconds": 43.2
+    }
+   ]
+  },
+  {
+   "opponent": "kade",
+   "seed": 3,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      -2.0,
+      71.5
+     ],
+     "ko": 1113,
+     "counters_fired": 0,
+     "overlap_cm": 3.6
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      2.5,
+      41.9
+     ],
+     "ko": null,
+     "counters_fired": 2,
+     "overlap_cm": 2.3
+    },
+    {
+     "round": 3,
+     "winner": 1,
+     "hp": [
+      2.7,
+      24.4
+     ],
+     "ko": null,
+     "counters_fired": 4,
+     "overlap_cm": 5.1
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      33.6,
+      -2.5
+     ],
+     "ko": 1242,
+     "counters_fired": 7,
+     "overlap_cm": 10.9
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.954,
+     "learned_net": -35.98749999999998,
+     "skill_only_net": -43.484791666666666,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 2,
+     "new_moves": [
+      "lead_hook"
+     ],
+     "seconds": 43.2
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.943,
+     "learned_net": -25.474374999999995,
+     "skill_only_net": -45.62645833333334,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 4,
+     "new_moves": [
+      "rear_body_hook"
+     ],
+     "seconds": 42.8
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.955,
+     "learned_net": -3.8412500000000023,
+     "skill_only_net": -58.05354166666666,
+     "learned_win": 0.5,
+     "skill_only_win": 0.0,
+     "counters": 6,
+     "new_moves": [
+      "overhand"
+     ],
+     "seconds": 46.3
+    }
+   ]
+  },
+  {
+   "opponent": "sombat",
+   "seed": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      33.0,
+      37.6
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 8.8
+    },
+    {
+     "round": 2,
+     "winner": 0,
+     "hp": [
+      45.4,
+      5.1
+     ],
+     "ko": null,
+     "counters_fired": 4,
+     "overlap_cm": 9.9
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      84.6,
+      -6.4
+     ],
+     "ko": 732,
+     "counters_fired": 1,
+     "overlap_cm": 14.9
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      50.4,
+      -0.2
+     ],
+     "ko": 1177,
+     "counters_fired": 6,
+     "overlap_cm": 7.1
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.967,
+     "learned_net": -16.599999999999987,
+     "skill_only_net": -30.289999999999992,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.16666666666666666,
+     "counters": 2,
+     "new_moves": [],
+     "seconds": 42.2
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.956,
+     "learned_net": 40.259375,
+     "skill_only_net": -22.92124999999999,
+     "learned_win": 0.9166666666666666,
+     "skill_only_win": 0.0,
+     "counters": 4,
+     "new_moves": [
+      "high_kick"
+     ],
+     "seconds": 42.4
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.946,
+     "learned_net": 48.73937500000002,
+     "skill_only_net": -31.895833333333332,
+     "learned_win": 1.0,
+     "skill_only_win": 0.0,
+     "counters": 4,
+     "new_moves": [],
+     "seconds": 41.1
+    }
+   ]
+  },
+  {
+   "opponent": "sombat",
+   "seed": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      55.8,
+      57.5
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 6.1
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      30.1,
+      46.5
+     ],
+     "ko": null,
+     "counters_fired": 4,
+     "overlap_cm": 1.0
+    },
+    {
+     "round": 3,
+     "winner": 1,
+     "hp": [
+      29.0,
+      46.4
+     ],
+     "ko": null,
+     "counters_fired": 2,
+     "overlap_cm": 6.1
+    },
+    {
+     "round": 4,
+     "winner": 1,
+     "hp": [
+      2.7,
+      30.9
+     ],
+     "ko": null,
+     "counters_fired": 5,
+     "overlap_cm": 4.0
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.953,
+     "learned_net": -30.276249999999994,
+     "skill_only_net": -32.229791666666664,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.16666666666666666,
+     "counters": 2,
+     "new_moves": [
+      "teep",
+      "body_cross"
+     ],
+     "seconds": 41.4
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.976,
+     "learned_net": 6.006875000000012,
+     "skill_only_net": -29.55729166666666,
+     "learned_win": 0.5833333333333334,
+     "skill_only_win": 0.25,
+     "counters": 4,
+     "new_moves": [
+      "high_kick",
+      "mid_kick"
+     ],
+     "seconds": 40.1
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.971,
+     "learned_net": 56.12250000000001,
+     "skill_only_net": -31.13729166666667,
+     "learned_win": 1.0,
+     "skill_only_win": 0.16666666666666666,
+     "counters": 5,
+     "new_moves": [],
+     "seconds": 42.5
+    }
+   ]
+  },
+  {
+   "opponent": "sombat",
+   "seed": 3,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      11.6,
+      39.9
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 5.9
+    },
+    {
+     "round": 2,
+     "winner": 0,
+     "hp": [
+      67.6,
+      17.1
+     ],
+     "ko": null,
+     "counters_fired": 5,
+     "overlap_cm": 9.1
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      13.0,
+      -4.6
+     ],
+     "ko": 1230,
+     "counters_fired": 9,
+     "overlap_cm": 10.4
+    },
+    {
+     "round": 4,
+     "winner": 1,
+     "hp": [
+      30.1,
+      36.8
+     ],
+     "ko": null,
+     "counters_fired": 12,
+     "overlap_cm": 9.8
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.964,
+     "learned_net": 0.5729166666666826,
+     "skill_only_net": -31.02354166666666,
+     "learned_win": 0.5,
+     "skill_only_win": 0.16666666666666666,
+     "counters": 2,
+     "new_moves": [
+      "body_cross"
+     ],
+     "seconds": 43.2
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.954,
+     "learned_net": 33.13395833333336,
+     "skill_only_net": -35.00437499999999,
+     "learned_win": 0.9166666666666666,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 4,
+     "new_moves": [
+      "high_kick",
+      "teep"
+     ],
+     "seconds": 43.0
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.965,
+     "learned_net": 39.256666666666675,
+     "skill_only_net": -41.44604166666665,
+     "learned_win": 0.9166666666666666,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 5,
+     "new_moves": [],
+     "seconds": 44.9
+    }
+   ]
+  },
+  {
+   "opponent": "hanji",
+   "seed": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      17.1,
+      74.9
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 13.6
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      -7.8,
+      46.2
+     ],
+     "ko": 1258,
+     "counters_fired": 3,
+     "overlap_cm": 0.3
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      58.4,
+      43.5
+     ],
+     "ko": null,
+     "counters_fired": 11,
+     "overlap_cm": 6.6
+    },
+    {
+     "round": 4,
+     "winner": 1,
+     "hp": [
+      0.4,
+      63.2
+     ],
+     "ko": null,
+     "counters_fired": 4,
+     "overlap_cm": 0.3
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.957,
+     "learned_net": -27.977708333333325,
+     "skill_only_net": -72.14666666666668,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.0,
+     "counters": 2,
+     "new_moves": [
+      "high_kick",
+      "side_kick"
+     ],
+     "seconds": 42.7
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.943,
+     "learned_net": -28.509374999999995,
+     "skill_only_net": -67.04145833333334,
+     "learned_win": 0.16666666666666666,
+     "skill_only_win": 0.0,
+     "counters": 3,
+     "new_moves": [],
+     "seconds": 43.9
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.949,
+     "learned_net": 10.832291666666663,
+     "skill_only_net": -72.99208333333335,
+     "learned_win": 0.5,
+     "skill_only_win": 0.0,
+     "counters": 5,
+     "new_moves": [],
+     "seconds": 45.6
+    }
+   ]
+  },
+  {
+   "opponent": "hanji",
+   "seed": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      -4.0,
+      85.0
+     ],
+     "ko": 1113,
+     "counters_fired": 0,
+     "overlap_cm": 6.5
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      -1.5,
+      76.0
+     ],
+     "ko": 1188,
+     "counters_fired": 10,
+     "overlap_cm": 1.5
+    },
+    {
+     "round": 3,
+     "winner": 1,
+     "hp": [
+      11.9,
+      60.7
+     ],
+     "ko": null,
+     "counters_fired": 6,
+     "overlap_cm": 1.1
+    },
+    {
+     "round": 4,
+     "winner": 1,
+     "hp": [
+      -2.9,
+      81.9
+     ],
+     "ko": 926,
+     "counters_fired": 5,
+     "overlap_cm": 8.9
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.955,
+     "learned_net": -34.66354166666667,
+     "skill_only_net": -70.30583333333335,
+     "learned_win": 0.0,
+     "skill_only_win": 0.0,
+     "counters": 2,
+     "new_moves": [
+      "high_kick",
+      "side_kick"
+     ],
+     "seconds": 41.5
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.956,
+     "learned_net": -34.831,
+     "skill_only_net": -70.94041666666668,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.0,
+     "counters": 4,
+     "new_moves": [
+      "body_cross",
+      "feint_jab"
+     ],
+     "seconds": 42.7
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.941,
+     "learned_net": -27.81441666666667,
+     "skill_only_net": -70.09750000000003,
+     "learned_win": 0.16666666666666666,
+     "skill_only_win": 0.0,
+     "counters": 4,
+     "new_moves": [],
+     "seconds": 42.6
+    }
+   ]
+  },
+  {
+   "opponent": "hanji",
+   "seed": 3,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      8.8,
+      62.1
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 5.3
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      7.9,
+      23.5
+     ],
+     "ko": null,
+     "counters_fired": 12,
+     "overlap_cm": 0.3
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      27.1,
+      -11.7
+     ],
+     "ko": 1109,
+     "counters_fired": 5,
+     "overlap_cm": 8.6
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      31.8,
+      11.3
+     ],
+     "ko": null,
+     "counters_fired": 16,
+     "overlap_cm": 12.0
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.95,
+     "learned_net": -20.28687499999999,
+     "skill_only_net": -68.48208333333334,
+     "learned_win": 0.16666666666666666,
+     "skill_only_win": 0.0,
+     "counters": 2,
+     "new_moves": [
+      "high_kick",
+      "side_kick"
+     ],
+     "seconds": 41.5
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.952,
+     "learned_net": -17.357708333333324,
+     "skill_only_net": -72.29895833333335,
+     "learned_win": 0.25,
+     "skill_only_win": 0.0,
+     "counters": 3,
+     "new_moves": [
+      "feint_jab"
+     ],
+     "seconds": 41.2
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.939,
+     "learned_net": -13.678958333333327,
+     "skill_only_net": -74.72645833333335,
+     "learned_win": 0.25,
+     "skill_only_win": 0.0,
+     "counters": 2,
+     "new_moves": [],
+     "seconds": 42.1
+    }
+   ]
+  },
+  {
+   "opponent": "kurosawa",
+   "seed": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      67.3,
+      78.2
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 9.2
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      39.1,
+      44.6
+     ],
+     "ko": null,
+     "counters_fired": 3,
+     "overlap_cm": 3.5
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      47.6,
+      31.1
+     ],
+     "ko": null,
+     "counters_fired": 6,
+     "overlap_cm": 8.9
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      42.3,
+      21.2
+     ],
+     "ko": null,
+     "counters_fired": 3,
+     "overlap_cm": 8.6
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.961,
+     "learned_net": -7.96145833333334,
+     "skill_only_net": -10.802708333333328,
+     "learned_win": 0.3333333333333333,
+     "skill_only_win": 0.4166666666666667,
+     "counters": 2,
+     "new_moves": [],
+     "seconds": 41.9
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.957,
+     "learned_net": 17.360624999999995,
+     "skill_only_net": -10.740208333333333,
+     "learned_win": 0.75,
+     "skill_only_win": 0.25,
+     "counters": 4,
+     "new_moves": [
+      "side_kick",
+      "mid_kick",
+      "feint_jab"
+     ],
+     "seconds": 42.0
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.953,
+     "learned_net": 14.618124999999997,
+     "skill_only_net": -14.48604166666666,
+     "learned_win": 0.9166666666666666,
+     "skill_only_win": 0.25,
+     "counters": 5,
+     "new_moves": [],
+     "seconds": 42.3
+    }
+   ]
+  },
+  {
+   "opponent": "kurosawa",
+   "seed": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 0,
+     "hp": [
+      61.0,
+      49.8
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 9.1
+    },
+    {
+     "round": 2,
+     "winner": 0,
+     "hp": [
+      51.3,
+      40.6
+     ],
+     "ko": null,
+     "counters_fired": 6,
+     "overlap_cm": 2.4
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      50.8,
+      17.0
+     ],
+     "ko": null,
+     "counters_fired": 5,
+     "overlap_cm": 15.1
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      83.5,
+      -1.9
+     ],
+     "ko": 906,
+     "counters_fired": 1,
+     "overlap_cm": 2.8
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.963,
+     "learned_net": 25.841666666666672,
+     "skill_only_net": -13.384791666666672,
+     "learned_win": 0.9166666666666666,
+     "skill_only_win": 0.16666666666666666,
+     "counters": 2,
+     "new_moves": [
+      "side_kick",
+      "body_cross"
+     ],
+     "seconds": 42.4
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.969,
+     "learned_net": 49.67729166666668,
+     "skill_only_net": -19.26958333333334,
+     "learned_win": 1.0,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 4,
+     "new_moves": [
+      "mid_kick",
+      "feint_jab"
+     ],
+     "seconds": 43.0
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.97,
+     "learned_net": 63.42354166666667,
+     "skill_only_net": -14.122291666666674,
+     "learned_win": 1.0,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 3,
+     "new_moves": [],
+     "seconds": 44.9
+    }
+   ]
+  },
+  {
+   "opponent": "kurosawa",
+   "seed": 3,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      48.0,
+      58.5
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 0.3
+    },
+    {
+     "round": 2,
+     "winner": 0,
+     "hp": [
+      57.2,
+      28.0
+     ],
+     "ko": null,
+     "counters_fired": 2,
+     "overlap_cm": 9.6
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      35.5,
+      25.8
+     ],
+     "ko": null,
+     "counters_fired": 2,
+     "overlap_cm": 9.0
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      44.8,
+      29.8
+     ],
+     "ko": null,
+     "counters_fired": 2,
+     "overlap_cm": 6.4
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.956,
+     "learned_net": 6.035833333333321,
+     "skill_only_net": -17.793541666666673,
+     "learned_win": 0.5833333333333334,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 2,
+     "new_moves": [
+      "mid_kick",
+      "side_kick"
+     ],
+     "seconds": 41.5
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.956,
+     "learned_net": 34.009583333333325,
+     "skill_only_net": -12.24270833333334,
+     "learned_win": 0.9166666666666666,
+     "skill_only_win": 0.16666666666666666,
+     "counters": 3,
+     "new_moves": [
+      "body_cross"
+     ],
+     "seconds": 41.2
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.952,
+     "learned_net": 25.00604166666666,
+     "skill_only_net": -16.745625000000008,
+     "learned_win": 0.8333333333333334,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 4,
+     "new_moves": [],
+     "seconds": 47.7
+    }
+   ]
+  },
+  {
+   "opponent": "vandal",
+   "seed": 1,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      -2.1,
+      59.5
+     ],
+     "ko": 1055,
+     "counters_fired": 0,
+     "overlap_cm": 2.8
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      20.7,
+      53.2
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 1.3
+    },
+    {
+     "round": 3,
+     "winner": 0,
+     "hp": [
+      28.8,
+      10.9
+     ],
+     "ko": null,
+     "counters_fired": 7,
+     "overlap_cm": 4.6
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      45.7,
+      2.3
+     ],
+     "ko": null,
+     "counters_fired": 6,
+     "overlap_cm": 0.9
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.947,
+     "learned_net": -30.86666666666665,
+     "skill_only_net": -53.994374999999984,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.08333333333333333,
+     "counters": 0,
+     "new_moves": [
+      "overhand"
+     ],
+     "seconds": 43.6
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.957,
+     "learned_net": 12.601041666666674,
+     "skill_only_net": -51.72916666666666,
+     "learned_win": 0.75,
+     "skill_only_win": 0.0,
+     "counters": 4,
+     "new_moves": [
+      "rear_hook",
+      "superman_punch",
+      "feint_jab"
+     ],
+     "seconds": 46.1
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.966,
+     "learned_net": 43.77666666666665,
+     "skill_only_net": -69.42145833333332,
+     "learned_win": 1.0,
+     "skill_only_win": 0.0,
+     "counters": 3,
+     "new_moves": [],
+     "seconds": 47.1
+    }
+   ]
+  },
+  {
+   "opponent": "vandal",
+   "seed": 2,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      12.4,
+      76.6
+     ],
+     "ko": null,
+     "counters_fired": 0,
+     "overlap_cm": 3.2
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      -0.4,
+      49.3
+     ],
+     "ko": 1062,
+     "counters_fired": 0,
+     "overlap_cm": 6.0
+    },
+    {
+     "round": 3,
+     "winner": 1,
+     "hp": [
+      1.7,
+      20.4
+     ],
+     "ko": null,
+     "counters_fired": 4,
+     "overlap_cm": 3.9
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      14.5,
+      -9.0
+     ],
+     "ko": 1306,
+     "counters_fired": 2,
+     "overlap_cm": 7.1
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.961,
+     "learned_net": -43.60541666666666,
+     "skill_only_net": -62.14229166666666,
+     "learned_win": 0.08333333333333333,
+     "skill_only_win": 0.0,
+     "counters": 0,
+     "new_moves": [
+      "rear_hook"
+     ],
+     "seconds": 43.8
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.955,
+     "learned_net": 3.7185416666666833,
+     "skill_only_net": -61.16104166666665,
+     "learned_win": 0.5833333333333334,
+     "skill_only_win": 0.0,
+     "counters": 3,
+     "new_moves": [],
+     "seconds": 43.2
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.959,
+     "learned_net": 6.316666666666681,
+     "skill_only_net": -59.73208333333332,
+     "learned_win": 0.5833333333333334,
+     "skill_only_win": 0.0,
+     "counters": 5,
+     "new_moves": [
+      "superman_punch"
+     ],
+     "seconds": 44.9
+    }
+   ]
+  },
+  {
+   "opponent": "vandal",
+   "seed": 3,
+   "rounds": [
+    {
+     "round": 1,
+     "winner": 1,
+     "hp": [
+      -1.4,
+      64.8
+     ],
+     "ko": 1196,
+     "counters_fired": 0,
+     "overlap_cm": 8.6
+    },
+    {
+     "round": 2,
+     "winner": 1,
+     "hp": [
+      -1.3,
+      9.7
+     ],
+     "ko": 1232,
+     "counters_fired": 5,
+     "overlap_cm": 6.2
+    },
+    {
+     "round": 3,
+     "winner": 1,
+     "hp": [
+      -0.6,
+      13.8
+     ],
+     "ko": 1177,
+     "counters_fired": 1,
+     "overlap_cm": 2.2
+    },
+    {
+     "round": 4,
+     "winner": 0,
+     "hp": [
+      58.5,
+      -1.6
+     ],
+     "ko": 967,
+     "counters_fired": 4,
+     "overlap_cm": 4.7
+    }
+   ],
+   "learning": [
+    {
+     "after_round": 1,
+     "level": 2,
+     "eyes": 0.962,
+     "learned_net": -34.75791666666667,
+     "skill_only_net": -53.36729166666665,
+     "learned_win": 0.16666666666666666,
+     "skill_only_win": 0.0,
+     "counters": 2,
+     "new_moves": [
+      "overhand",
+      "superman_punch"
+     ],
+     "seconds": 44.0
+    },
+    {
+     "after_round": 2,
+     "level": 3,
+     "eyes": 0.943,
+     "learned_net": 9.160416666666661,
+     "skill_only_net": -63.540624999999984,
+     "learned_win": 0.5833333333333334,
+     "skill_only_win": 0.0,
+     "counters": 4,
+     "new_moves": [],
+     "seconds": 43.4
+    },
+    {
+     "after_round": 3,
+     "level": 4,
+     "eyes": 0.955,
+     "learned_net": 4.9433333333333325,
+     "skill_only_net": -64.61812499999999,
+     "learned_win": 0.4166666666666667,
+     "skill_only_win": 0.0,
+     "counters": 6,
+     "new_moves": [],
+     "seconds": 46.3
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "round_1": {
+   "mahoraga_win_rate": 0.06666666666666667,
+   "net_hp": [
+    -39.106666666666676,
+    15.41668281022578
+   ]
+  },
+  "round_2": {
+   "mahoraga_win_rate": 0.26666666666666666,
+   "net_hp": [
+    -14.520000000000001,
+    18.498982735274932
+   ]
+  },
+  "round_3": {
+   "mahoraga_win_rate": 0.6,
+   "net_hp": [
+    3.1999999999999997,
+    19.667029384225774
+   ]
+  },
+  "round_4": {
+   "mahoraga_win_rate": 0.6,
+   "net_hp": [
+    11.1,
+    22.811875690818006
+   ]
+  },
+  "after_round_1": {
+   "level": 2,
+   "learned_net": [
+    -21.492902777777775,
+    10.252465418511237
+   ],
+   "skill_only_net": [
+    -44.17077777777778,
+    10.42091457356268
+   ],
+   "adaptation_gain": [
+    22.677875000000007,
+    7.707179924964813
+   ],
+   "learned_win": 0.2277777777777778,
+   "skill_only_win": 0.08888888888888888,
+   "eyes": 0.9578666666666664
+  },
+  "after_round_2": {
+   "level": 3,
+   "learned_net": [
+    3.121613888888895,
+    14.356890145820481
+   ],
+   "skill_only_net": [
+    -44.07809722222222,
+    10.781506430476401
+   ],
+   "adaptation_gain": [
+    47.19971111111113,
+    9.877248079064273
+   ],
+   "learned_win": 0.5277777777777778,
+   "skill_only_win": 0.06666666666666667,
+   "eyes": 0.9551333333333333
+  },
+  "after_round_3": {
+   "level": 4,
+   "learned_net": [
+    15.762886111111111,
+    14.683793340947314
+   ],
+   "skill_only_net": [
+    -48.313527777777786,
+    11.066397373337933
+   ],
+   "adaptation_gain": [
+    64.0764138888889,
+    12.004387598783389
+   ],
+   "learned_win": 0.6333333333333333,
+   "skill_only_win": 0.044444444444444446,
+   "eyes": 0.9554666666666666
+  }
+ }
+}

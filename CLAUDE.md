@@ -14,6 +14,26 @@ This repo is unrelated to the Aegis CLAUDE.md in the parent Downloads folder; ig
 - Local torch is the CPU wheel; GPU training happens on Colab. Installing a CUDA torch (over 500 MB) needs the user's OK.
 - Windows: use `pathlib`; one OpenCV wheel only (`opencv-contrib-python`, pulled in by mediapipe).
 
+## Session 3 (2026-10-11): the Mahoraga arena
+
+The user redirected the project: synthetic fighters and visuals first, video later. Built in `fightkit/arena/`
+(reports `reports/arena1.md`, `reports/arena2.md`; app page `/arena`). Pipeline:
+- CMU mocap (`python -m fightkit.arena.cmu` downloads 8 trials into `data/mocap/cmu/`) is fitted into technique recipes.
+- `configs/arena_moves.yaml` is the spec; `python -m fightkit.arena.moves` writes `configs/arena_techniques.yaml` (41 techniques, ids append-only, generated: never hand-edit).
+- A geometric engine (`engine.py`) and a contact solver (`render.py`).
+- Six fighters in `configs/arena_fighters.yaml`.
+- Learning (`learn.py`): recognizer eyes → opponent model → calibrated belief → imagined sparring → evolution, plus imitation and composed variants.
+- `session.py` drives a fight; `evaluate.py` runs the adaptation study.
+
+Data and checkpoint: `data/arena_v1` (`python -m fightkit.arena.dataset`, about 20 min) and `checkpoints/arena/tcn_s0/best.pt`, trained with `configs/arena_recognizer.yaml` (test macro-F1 0.936).
+
+`synthesize()` options `cut`, `blend` and `live` are opt-in. Defaults reproduce the Phase 1 data, so never change the defaults.
+
+Learned the hard way:
+- Process pools on Windows re-import `__main__`: every script that triggers `Evaluator(workers>1)` needs an `if __name__ == "__main__"` guard.
+- Learning uses 3 worker processes; never run it next to another heavy job.
+- Bash heredocs with quotes can break here: write long code with the Write tool.
+
 ## Session handoff (session 2, written 2026-10-10 ~19:10)
 
 ### Where things stand

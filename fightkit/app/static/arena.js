@@ -472,7 +472,7 @@ function setRound(p) {
   rimB.color.set(S.opp.color);
   floorMat.uniforms.uB.value.set(S.opp.color);
   document.documentElement.style.setProperty("--opp", S.opp.color);
-  $("nameA").textContent = "MAHORAGA"; $("styleA").textContent = p.fighters[0].style;
+  $("nameA").textContent = "MAHORAGA"; $("styleA").textContent = p.plan.skill.level > 1 ? "Adapting" : "Beginner";
   $("nameB").textContent = p.fighters[1].name.toUpperCase(); $("styleB").textContent = p.fighters[1].style;
   $("lvl").textContent = `LV ${p.plan.skill.level}`;
   $("roundTxt").textContent = `ROUND ${p.round} / ${p.n_rounds}`;

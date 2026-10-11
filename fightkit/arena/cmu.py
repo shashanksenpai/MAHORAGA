@@ -206,6 +206,32 @@ def _resample(j: np.ndarray, src: float, dst: float) -> np.ndarray:
     return out.reshape((len(t_out),) + j.shape[1:])
 
 
+def download(trials: list[str], root: str | Path | None = None) -> list[Path]:
+    """Fetch the ASF and AMC files of ``trials`` (e.g. ``"135_04"``) from the CMU site."""
+    import urllib.request
+
+    d = Path(root) if root else CMU_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    got = []
+    names = sorted({f"{t.split('_')[0]}.asf" for t in trials} | {f"{t}.amc" for t in trials})
+    for name in names:
+        out = d / name
+        if not out.exists():
+            subject = name.split("_")[0].split(".")[0]
+            url = f"http://mocap.cs.cmu.edu/subjects/{subject}/{name}"
+            with urllib.request.urlopen(url, timeout=60) as r:  # noqa: S310 (fixed public host)
+                out.write_bytes(r.read())
+        got.append(out)
+    return got
+
+
+def spec_trials(spec: str = "arena_moves.yaml") -> list[str]:
+    """Every CMU trial the arena move spec fits motion from."""
+    from fightkit.core.config import load_yaml
+
+    return sorted({str(m["mocap"]["trial"]) for m in load_yaml(spec)["moves"] if "mocap" in m})
+
+
 def load_trial(trial: str, root: str | Path | None = None, fps: float = OUT_FPS) -> np.ndarray:
     """``"135_04"`` -> ``(T, 24, 3)`` metres at ``fps`` (y up; CMU's own body proportions)."""
     d = Path(root) if root else CMU_DIR
@@ -214,3 +240,8 @@ def load_trial(trial: str, root: str | Path | None = None, fps: float = OUT_FPS)
     amc = parse_amc(d / f"{trial}.amc")
     j = amc_to_skeleton(forward_kinematics(asf, amc), asf.length_unit)
     return _resample(j, SRC_FPS, fps) if fps != SRC_FPS else j
+
+
+if __name__ == "__main__":
+    files = download(spec_trials())
+    print(f"{len(files)} CMU files in {CMU_DIR}")

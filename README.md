@@ -10,6 +10,50 @@ tunable amount.
 Everything here was built against synthetic motion (a procedural fighter generator). **Read
 [Honest limitations](#honest-limitations) before trusting any number on real footage.**
 
+## Mahoraga arena
+
+`python -m fightkit.app`, then open **http://127.0.0.1:8000/arena**. Mahoraga starts as a beginner
+(jab, cross, front kick, low kick, slow reactions) against one of five pros. Each pro has a distinct
+style:
+
+- Boxing
+- Muay Thai
+- Taekwondo
+- Karate
+- MMA striker
+
+Mahoraga usually loses round 1. Between rounds he learns:
+
+1. He watches the opponent's rendered motion through a move recognizer.
+2. He builds a model of the opponent: favourite attacks, combos, distance, punish windows and defensive habits.
+3. He calibrates a "believed" opponent by simulation until it reproduces what he saw.
+4. He spars against that belief in his head and evolves combos, timed counter rules and range.
+5. He copies moves that hurt him and composes new techniques: stepping strikes, body-shot variants and feints.
+
+His fundamentals (reaction time, defence, tempo) also improve with each level. The right-hand panel shows what he noticed and which counters he is using. The adaptation screen between rounds shows his new plan.
+
+How it is built (`fightkit/arena/`, `reports/arena1.md`, `reports/arena2.md`):
+- **Motion.** Key techniques are fitted from CMU motion capture (`python -m fightkit.arena.cmu` downloads the 8 trials; `python -m fightkit.arena.moves` rebuilds `configs/arena_techniques.yaml`). The rest are procedural. Moves blend into one another.
+- **Engine.** A geometric engine plans positions with the same planner the renderer uses. A strike counts only when a fist, foot, knee or elbow actually touches the opponent:
+  - head, body or legs: a hit;
+  - arms: a block;
+  - a raised shin: a check;
+  - nothing: a miss. Slips and ducks work because the head is no longer there.
+- **Contact.** Bodies and feet are kept apart, and a contact solver stops limbs on the surface instead of passing through.
+- **Recognizer.** Mahoraga's eyes are the causal TCN retrained on 360 rendered rounds:
+
+```bash
+python -m fightkit.arena.dataset --rounds 360 --workers 3      # ~20 min, data/arena_v1
+python -m fightkit.train.recognizer --config arena_recognizer.yaml --model tcn --seed 0   # ~10 min CPU
+python -m fightkit.arena.evaluate                              # adaptation study -> reports/arena_metrics.json
+```
+
+The adaptation study covers 5 pros × 3 seeds × 4 rounds (`reports/arena2.md`).
+- Mahoraga wins 7% of round 1s and 60% of rounds 3 and 4.
+- Scored against the true opponent at the same skill level, what he learned is worth +23, +47 and then +64 net damage after rounds 1, 2 and 3 (95% CIs exclude 0).
+- Better reflexes alone never help.
+- The boxer, Kade, is the hardest matchup.
+
 ## Where it stands
 
 Test split, unseen fighters, mean ± 95% CI over seeds (full table: [reports/results.md](reports/results.md);
