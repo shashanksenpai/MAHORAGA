@@ -1,0 +1,192 @@
+# Arena fighters. `mahoraga` is the learner and starts as a beginner; the others are the pros he studies.
+#
+# range: [preferred stance-centre distance (m), slack]; aggression: chance of starting a burst at a decision
+# tick when a combo is in reach; guard: chance an idle tick is a guard hold; circle: chance a range step is
+# a lateral circling step; react: frames before an incoming attack is noticed; counter: chance of firing
+# back right after a successful defence.
+# defense: incoming class -> [probability of reacting, {response: weight}]. Classes: punch_high,
+# punch_mid, kick_low, kick_mid, kick_high, close (elbows and knees).
+# live: guard rhythm for the renderer (bounce height m, frequency Hz, side-to-side weight shift m).
+version: 1
+fighters:
+  - id: mahoraga
+    name: Mahoraga
+    style: Beginner (adapts)
+    color: "#7df9ff"
+    body: {height: 1.80, build: 1.0, reach: 1.02, southpaw: false}
+    tempo: 0.92
+    live: {bounce: 0.008, freq: 1.6, shift: 0.0}
+    range: [1.05, 0.30]
+    aggression: 0.22
+    guard: 0.25
+    circle: 0.05
+    react: 13
+    counter: 0.0
+    combos:
+      - [3, jab]
+      - [3, cross]
+      - [2, jab cross]
+      - [2, front_kick]
+      - [1, low_kick]
+    defense:
+      punch_high: [0.12, {block_high: 1}]
+      punch_mid: [0.08, {block_body: 1}]
+      kick_low: [0.05, {step_back: 1}]
+      kick_mid: [0.08, {block_body: 1}]
+      kick_high: [0.10, {block_high: 1}]
+      close: [0.05, {step_back: 1}]
+    resets: {guard: 2, none: 3, step_back: 1}
+
+  - id: kade
+    name: Kade "Iron" Marlow
+    style: Boxing
+    color: "#ff5a36"
+    body: {height: 1.78, build: 1.06, reach: 1.03, southpaw: false}
+    tempo: 1.08
+    live: {bounce: 0.03, freq: 2.4, shift: 0.02}
+    range: [0.92, 0.12]
+    aggression: 0.42
+    guard: 0.35
+    circle: 0.35
+    react: 6
+    counter: 0.55
+    combos:
+      - [4, jab cross]
+      - [3, jab jab cross]
+      - [3, jab cross lead_hook]
+      - [2, lead_hook rear_uppercut]
+      - [2, jab rear_body_hook lead_hook]
+      - [2, cross lead_hook cross]
+      - [1, overhand]
+      - [2, jab]
+    defense:
+      punch_high: [0.65, {slip: 3, duck: 2, block_high: 2, parry: 1}]
+      punch_mid: [0.55, {block_body: 3, step_back: 1}]
+      kick_low: [0.25, {step_back: 2, low_block: 1}]
+      kick_mid: [0.45, {block_body: 2, step_back: 2}]
+      kick_high: [0.55, {duck: 3, block_high: 2}]
+      close: [0.4, {step_back: 2, block_body: 1}]
+    resets: {step_back: 2, step_lead: 2, step_rear: 2, guard: 1, none: 1}
+
+  - id: sombat
+    name: Sombat "Siam Blade"
+    style: Muay Thai
+    color: "#ffb020"
+    body: {height: 1.74, build: 1.0, reach: 1.02, southpaw: false}
+    tempo: 1.0
+    live: {bounce: 0.012, freq: 1.4, shift: 0.035}
+    range: [1.0, 0.18]
+    aggression: 0.36
+    guard: 0.45
+    circle: 0.15
+    react: 7
+    counter: 0.45
+    combos:
+      - [4, low_kick]
+      - [3, jab cross low_kick]
+      - [3, teep]
+      - [3, mid_kick]
+      - [2, jab high_kick]
+      - [2, cross elbow_horizontal]
+      - [2, knee_straight]
+      - [1, elbow_downward]
+    defense:
+      punch_high: [0.45, {block_high: 3, lean_back: 2, parry: 1}]
+      punch_mid: [0.45, {block_body: 2, teep: 1}]
+      kick_low: [0.7, {shin_check: 4, low_block: 1}]
+      kick_mid: [0.6, {shin_check: 3, block_body: 2}]
+      kick_high: [0.55, {block_high: 3, lean_back: 1}]
+      close: [0.5, {knee_straight: 1, block_body: 2}]
+    resets: {step_back: 1, guard: 3, none: 2, step_rear: 1}
+
+  - id: hanji
+    name: Han Ji-ho "Tempest"
+    style: Taekwondo
+    color: "#3d8bff"
+    body: {height: 1.84, build: 0.92, reach: 1.04, southpaw: true}
+    tempo: 1.1
+    live: {bounce: 0.035, freq: 2.7, shift: 0.0}
+    range: [1.2, 0.15]
+    aggression: 0.38
+    guard: 0.2
+    circle: 0.25
+    react: 6
+    counter: 0.5
+    combos:
+      - [4, high_kick]
+      - [3, side_kick]
+      - [3, front_kick]
+      - [2, mid_kick high_kick]
+      - [2, hook_kick]
+      - [2, axe_kick]
+      - [2, spinning_back_kick]
+      - [1, jab side_kick]
+    defense:
+      punch_high: [0.5, {lean_back: 3, step_back: 3, block_high: 1}]
+      punch_mid: [0.5, {step_back: 3, block_body: 1}]
+      kick_low: [0.45, {step_back: 3}]
+      kick_mid: [0.5, {step_back: 2, block_body: 1}]
+      kick_high: [0.5, {lean_back: 2, block_high: 2}]
+      close: [0.6, {step_back: 3}]
+    resets: {step_back: 3, step_lead: 1, step_rear: 1, none: 2}
+
+  - id: kurosawa
+    name: Ren Kurosawa
+    style: Karate
+    color: "#e8e8e8"
+    body: {height: 1.76, build: 0.98, reach: 1.03, southpaw: false}
+    tempo: 1.14
+    live: {bounce: 0.02, freq: 1.8, shift: 0.0}
+    range: [1.12, 0.12]
+    aggression: 0.28
+    guard: 0.4
+    circle: 0.1
+    react: 5
+    counter: 0.7
+    combos:
+      - [4, cross]
+      - [3, jab cross]
+      - [3, front_kick]
+      - [3, mid_kick]
+      - [2, side_kick]
+      - [2, front_kick cross]
+      - [1, jab mid_kick]
+    defense:
+      punch_high: [0.6, {parry: 3, block_high: 2, slip: 1}]
+      punch_mid: [0.55, {low_block: 2, block_body: 2}]
+      kick_low: [0.5, {low_block: 3, step_back: 1}]
+      kick_mid: [0.55, {low_block: 3, step_back: 1}]
+      kick_high: [0.5, {block_high: 2, step_back: 2}]
+      close: [0.5, {step_back: 3}]
+    resets: {step_back: 3, guard: 2, none: 1}
+
+  - id: vandal
+    name: Viktor "Vandal" Kross
+    style: MMA striker
+    color: "#c45cff"
+    body: {height: 1.82, build: 1.12, reach: 1.05, southpaw: true}
+    tempo: 1.02
+    live: {bounce: 0.018, freq: 1.9, shift: 0.02}
+    range: [0.95, 0.15]
+    aggression: 0.45
+    guard: 0.3
+    circle: 0.2
+    react: 7
+    counter: 0.5
+    combos:
+      - [3, superman_punch]
+      - [3, cross rear_hook]
+      - [3, jab overhand]
+      - [3, low_kick]
+      - [2, spinning_backfist]
+      - [2, jab cross knee_straight]
+      - [2, elbow_horizontal]
+      - [1, rear_body_hook overhand]
+    defense:
+      punch_high: [0.5, {duck: 3, block_high: 2, slip: 1}]
+      punch_mid: [0.45, {block_body: 2, step_back: 1}]
+      kick_low: [0.45, {shin_check: 2, step_back: 1}]
+      kick_mid: [0.5, {block_body: 2, step_back: 1}]
+      kick_high: [0.5, {duck: 2, block_high: 2}]
+      close: [0.5, {block_body: 1, elbow_horizontal: 1}]
+    resets: {step_lead: 2, step_rear: 2, guard: 1, none: 2}

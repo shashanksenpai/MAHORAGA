@@ -1,0 +1,110 @@
+# Arena move library (source spec). `python -m fightkit.arena.moves` builds configs/arena_techniques.yaml
+# from this file: entries with `mocap` are fitted from CMU motion capture (data/mocap/cmu, see
+# fightkit/arena/cmu.py), entries with `base` copy a technique from configs/techniques.yaml, entries with
+# `motion` are written here. Ids are list positions: only ever append.
+#
+# mocap: {trial, side (performer's l|r limb), limb (hand|foot|knee|elbow), peak (frame of full extension),
+#         active (contact frames), optional t0/t1 overrides, optional max_recovery}
+# scale: {channel: factor} multiplies a channel's deviation from rest (e.g. a lower roundhouse).
+# props: game properties (category, zone, trajectory, damage, stamina, defense, ...) overriding the base.
+version: 1
+moves:
+  # ------------------------------------------------------------ movement and defence
+  - {name: idle, base: idle}
+  - {name: guard, base: guard}
+  - {name: step_fwd, base: step_fwd}
+  - {name: step_back, base: step_back}
+  - {name: step_lead, base: step_lead}
+  - {name: step_rear, base: step_rear}
+  - {name: pivot, base: pivot}
+  - {name: slip, base: slip}
+  - {name: duck, base: duck}
+  - {name: lean_back, base: lean_back}
+  - {name: parry, base: parry}
+  - {name: block_high, base: block_high}
+  - {name: block_body, base: block_body}
+  - {name: shin_check, base: shin_check}
+  - name: low_block            # karate gedan-barai
+    mocap: {trial: "135_05", side: l, limb: hand, peak: 314, active: 3, max_recovery: 14}
+    props: {category: movement, limb: lead_hand, zone: low, frames_from_fit: true, stamina: 1,
+            defense: {type: block, beats: [], covers: [low, mid], reduction: 0.65}}
+  # ------------------------------------------------------------ hit reactions (never chosen, applied)
+  - name: hit_head
+    props: {category: movement, limb: body, zone: none, frames: [2, 3, 11]}
+    motion:
+      keys:
+        head_pitch: [[0.6, -0.25], [1.0, -0.50], [2.0, -0.38], [2.6, -0.10]]
+        lean: [[1.0, -0.24], [2.0, -0.20], [2.6, -0.05]]
+        twist: [[1.0, 0.18], [2.0, 0.12]]
+        pel: [[1.0, [-0.06, 0.0, 0.0]], [2.0, [-0.07, -0.02, 0.0]]]
+        hand_lead: [[1.0, [0.22, 0.16, 0.10]], [2.0, [0.24, 0.14, 0.11]]]
+        hand_rear: [[1.0, [0.24, 0.15, -0.08]], [2.0, [0.26, 0.13, -0.09]]]
+  - name: hit_body
+    props: {category: movement, limb: body, zone: none, frames: [2, 3, 13]}
+    motion:
+      keys:
+        lean: [[1.0, 0.42], [2.0, 0.36], [2.6, 0.10]]
+        head_pitch: [[1.0, 0.22], [2.0, 0.20]]
+        pel: [[1.0, [-0.07, -0.07, 0.0]], [2.0, [-0.07, -0.06, 0.0]]]
+        hand_lead: [[1.0, [0.16, -0.14, 0.13]], [2.0, [0.17, -0.12, 0.13]]]
+        hand_rear: [[1.0, [0.18, -0.16, -0.10]], [2.0, [0.19, -0.14, -0.10]]]
+  - name: stagger
+    props: {category: movement, limb: legs, zone: none, frames: [3, 9, 7], disp: [-0.34, 0.0]}
+    motion:
+      template: step
+      lift: 0.06
+      dip: -0.05
+      keys:
+        head_pitch: [[0.5, -0.35], [1.0, -0.30], [2.0, -0.10]]
+        lean: [[0.5, -0.30], [1.0, -0.22], [2.0, -0.05]]
+        twist: [[0.5, 0.25], [1.5, 0.10]]
+        hand_lead: [[0.5, [0.18, 0.22, 0.02]], [1.5, [0.24, 0.12, 0.10]]]
+        hand_rear: [[0.5, [0.20, 0.20, -0.02]], [1.5, [0.28, 0.10, -0.10]]]
+  # ------------------------------------------------------------ punches
+  - name: jab
+    base: jab
+    mocap: {trial: "14_01", side: l, limb: hand, peak: 249, active: 2, max_recovery: 9}
+  - name: cross
+    base: cross
+    mocap: {trial: "14_01", side: r, limb: hand, peak: 831, active: 2, max_recovery: 11}
+  - name: lead_hook
+    base: lead_hook
+    mocap: {trial: "13_18", side: r, limb: hand, peak: 308, active: 3, max_recovery: 13}
+  - name: rear_hook
+    base: rear_hook
+    mocap: {trial: "13_17", side: r, limb: hand, peak: 655, active: 3, max_recovery: 14}
+  - {name: lead_uppercut, base: lead_uppercut}   # CMU has no clean uppercut: procedural
+  - {name: rear_uppercut, base: rear_uppercut}
+  - {name: overhand, base: overhand}
+  - {name: lead_body_hook, base: lead_body_hook}
+  - {name: rear_body_hook, base: rear_body_hook}
+  - {name: superman_punch, base: superman_punch, props: {novel: false}}
+  - {name: spinning_backfist, base: spinning_backfist}
+  # ------------------------------------------------------------ kicks
+  - {name: teep, base: teep}   # CMU front kicks are all rear-leg: the lead-leg teep stays procedural
+  - name: front_kick
+    base: rear_teep
+    mocap: {trial: "135_04", side: r, limb: foot, peak: 94, active: 3, max_recovery: 16}
+  - name: low_kick
+    base: low_kick
+    mocap: {trial: "135_07", side: r, limb: foot, peak: 30, active: 3, max_recovery: 16}
+    scale: {lift_rear: 0.30, fpitch_rear: 0.5, lean: 0.5, roll: 0.5}
+  - name: mid_kick
+    base: mid_kick
+    mocap: {trial: "135_07", side: r, limb: foot, peak: 30, active: 3, max_recovery: 16}
+    scale: {lift_rear: 0.62, lean: 0.75, roll: 0.75}
+  - name: high_kick
+    base: high_kick
+    mocap: {trial: "135_07", side: r, limb: foot, peak: 30, active: 3, max_recovery: 17}
+  - name: side_kick
+    base: side_kick
+    mocap: {trial: "135_11", side: r, limb: foot, peak: 87, active: 3, max_recovery: 16}
+  - {name: hook_kick, base: hook_kick}
+  - {name: spinning_back_kick, base: spinning_back_kick, props: {novel: false}}
+  - {name: axe_kick, base: axe_kick, props: {novel: false}}
+  # ------------------------------------------------------------ elbows and knees
+  - {name: elbow_horizontal, base: elbow_horizontal}
+  - {name: elbow_downward, base: elbow_downward}
+  - name: knee_straight
+    base: knee_straight
+    mocap: {trial: "86_06", side: r, limb: knee, peak: 1692, active: 3, max_recovery: 14}

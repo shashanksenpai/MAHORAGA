@@ -40,7 +40,9 @@ ARM_REACH, LEG_REACH = 0.985, 0.995  # max fraction of full extension (never loc
 @dataclass(frozen=True)
 class Event:
     """One technique occurrence. ``params``: amp, height, dist, turn, dir ('lead'|'rear'),
-    overlays (tells / weakness manifestations)."""
+    overlays (tells / weakness manifestations), phases, and ``cut``: when True, ``phases`` are the
+    event's *full* phases and only the first ``dur`` frames of it play (an interrupted action
+    keeps its speed and stops part way instead of being squeezed into the shorter duration)."""
 
     tech: str
     start: int
@@ -255,14 +257,21 @@ def plan(
 
         # --- channel curves
         loc: dict[str, np.ndarray] = {}
+        cut = bool(p.get("cut", False))
         if tech.total_frames > 0 or tech.motion:
             dur = e.dur
             if tech.total_frames > 0:
-                ph = tuple(p["phases"]) if "phases" in p else tech.phase_frames(dur)
-                if sum(ph) != dur:
-                    raise ValueError(f"{tech.name}: phases {ph} do not sum to duration {dur}")
-                tau = tau_clock(*ph)
-                labels = np.repeat(np.array([1, 2, 3], np.int8), ph)
+                if "phases" in p:
+                    ph = tuple(p["phases"])
+                elif cut:
+                    raise ValueError(f"{tech.name}: a cut event needs its full phases")
+                else:
+                    ph = tech.phase_frames(dur)
+                full = sum(ph)
+                if (cut and not 1 <= dur <= full) or (not cut and full != dur):
+                    raise ValueError(f"{tech.name}: phases {ph} do not fit duration {dur}")
+                tau = tau_clock(*ph)[:dur]
+                labels = np.repeat(np.array([1, 2, 3], np.int8), ph)[:dur]
             else:
                 tau, labels = np.zeros(dur), np.zeros(dur, np.int8)
             recipe = _recipe(ts, tech)
@@ -279,6 +288,9 @@ def plan(
                     float(tech.motion.get("dip", -0.03)),
                     sign,
                 )
+                # a step may carry upper-body keys of its own (e.g. a stagger): merge them in
+                for k, v in tech.motion.get("keys", {}).items():
+                    keys.setdefault(k, v)
                 recipe = compile_keys(keys, tech.name)
             elif moves and "w_root" not in recipe:
                 raise ValueError(f"{tech.name}: moves the stance but recipe has no w_root channel")
@@ -315,6 +327,9 @@ def plan(
                 + _to_world(pf, ch[f"off_{role}"][lo:hi] * s)
             )
             foot_yaw[lo:hi, a] = pf + sign * BASE_FOOT_YAW[role] + ch[f"fyaw_{role}"][lo:hi, 0]
+        if cut and moves and n > 0:  # an interrupted move ends part way along its path
+            w_end = float(w_root[n - 1])
+            c1, psi1 = c0 + w_end * (c1 - c0), psi0 + w_end * (psi1 - psi0)
         c0, psi0 = c1, psi1
 
     return Plan(
@@ -334,6 +349,64 @@ def trace(
     return plan(timeline, body, n_frames, root0, heading0, techniques)
 
 
+# ----------------------------------------------------------------------------- blending
+# Channels that are per-event blend weights restart at 0 every event and must not be bridged.
+_NO_BRIDGE = ("w_root", "w_lead", "w_rear")
+_ANGLES = ("hip_yaw", "twist", "head_yaw", "fyaw_lead", "fyaw_rear")
+
+
+def bridge_channels(ch: dict[str, np.ndarray], bounds: list[int], width: int) -> None:
+    """Replace ``width`` frames on each side of every event boundary by a cubic Hermite bridge.
+
+    The bridge matches the value and velocity of the outgoing motion ``width`` frames before the
+    boundary and of the incoming motion ``width`` frames after it, so consecutive techniques flow
+    into each other (no dead stop at the guard pose, no pop when an action is interrupted).
+    Angular channels are unwrapped first, so a completed spin does not unwind. In place.
+    """
+    for name in _ANGLES:
+        if name in ch:
+            ch[name][:] = np.unwrap(ch[name], axis=0)
+    T = next(iter(ch.values())).shape[0]
+    for b in bounds:
+        a, c = b - width, b + width
+        if a < 1 or c > T - 2:
+            continue
+        n = c - a
+        u = np.arange(n + 1)[:, None] / n
+        h00, h10 = 2 * u**3 - 3 * u**2 + 1, u**3 - 2 * u**2 + u
+        h01, h11 = -2 * u**3 + 3 * u**2, u**3 - u**2
+        for name, v in ch.items():
+            if name in _NO_BRIDGE:
+                continue
+            va, vc = v[a], v[c]
+            sa, sc = v[a] - v[a - 1], v[c + 1] - v[c]
+            v[a : c + 1] = h00 * va + h10 * n * sa + h01 * vc + h11 * n * sc
+
+
+def _smooth9(x: np.ndarray) -> np.ndarray:
+    """9-frame moving average, same length as ``x`` (short clips are returned unchanged)."""
+    if len(x) < 9:
+        return x.copy()
+    return np.convolve(x, np.ones(9) / 9, mode="same")
+
+
+def _live_stance(ch, idle_like: np.ndarray, rng: np.random.Generator, live: dict) -> None:
+    """Style-dependent life in the guard: rhythmic bounce, weight shift and hand bob."""
+    T = len(idle_like)
+    w = _smooth9(idle_like)
+    ft = np.arange(T) / FPS
+    f = float(live.get("freq", 2.0)) * rng.uniform(0.92, 1.08)
+    ph = rng.uniform(0, 2 * np.pi, 3)
+    bounce = float(live.get("bounce", 0.0))
+    shift = float(live.get("shift", 0.0))
+    ch["pel"][:, 1] += -bounce * w * (0.5 + 0.5 * np.cos(2 * np.pi * f * ft + ph[0]))
+    ch["pel"][:, 2] += shift * w * np.sin(np.pi * f * 0.5 * ft + ph[1])
+    ch["roll"][:, 0] += 0.6 * shift * w * np.sin(np.pi * f * 0.5 * ft + ph[1])
+    ch["head_yaw"][:, 0] += 0.08 * (shift > 0) * w * np.sin(np.pi * f * 0.3 * ft + ph[2])
+    for r in ("lead", "rear"):
+        ch[f"hand_{r}"][:, 1] += 0.5 * bounce * w * np.cos(2 * np.pi * f * ft + ph[0] + 0.6)
+
+
 # ----------------------------------------------------------------------------- stage 2: render
 def synthesize(
     timeline: list[Event],
@@ -343,8 +416,15 @@ def synthesize(
     root0: tuple[float, float] = (0.0, 0.0),
     heading0: float = 0.0,
     techniques: TechniqueSet | None = None,
+    blend: int = 0,
+    live: dict | None = None,
 ) -> Motion:
-    """Render a timeline to joints and per-frame labels. Deterministic given ``rng``'s state."""
+    """Render a timeline to joints and per-frame labels. Deterministic given ``rng``'s state.
+
+    ``blend`` > 0 bridges every event boundary over that many frames on each side
+    (``bridge_channels``); ``live`` adds a style's guard rhythm (``{"bounce", "freq", "shift"}``,
+    metres and Hz). Both default to off, which reproduces the Phase 1 dataset exactly.
+    """
     ts = techniques or load_techniques()
     pl = plan(timeline, body, n_frames, root0, heading0, ts)
     T, ch, segs = pl.T, pl.ch, pl.segs
@@ -372,9 +452,14 @@ def synthesize(
                 tgt = tell if lab[0] == "tell" else weak
                 tgt[a:b][env > 0.05] = int(lab[1])
 
+    if blend > 0:
+        bridge_channels(ch, [e.start for e, _ in segs[1:]], blend)
+
     # --- idle sway (breathing/bounce), only while idling or in guard
     idle_like = np.array([ts[i].free and ts[i].total_frames <= 8 for i in pl.tech], float)
-    w_sway = np.convolve(idle_like, np.ones(9) / 9, mode="same")
+    if live:
+        _live_stance(ch, idle_like, rng, live)
+    w_sway = _smooth9(idle_like)
     f_sw = rng.uniform(1.4, 2.4)
     ph1, ph2 = rng.uniform(0, 6.28, 2)
     ft = np.arange(T) / FPS
