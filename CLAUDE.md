@@ -14,6 +14,41 @@ This repo is unrelated to the Aegis CLAUDE.md in the parent Downloads folder; ig
 - Local torch is the CPU wheel; GPU training happens on Colab. Installing a CUDA torch (over 500 MB) needs the user's OK.
 - Windows: use `pathlib`; one OpenCV wheel only (`opencv-contrib-python`, pulled in by mediapipe).
 
+## Session 4 (2026-10-12): human fighters (visual layer only)
+
+The user asked for real-looking, coloured, glowing human fighters with a Matrix feel and full-body motion
+(report `reports/arena3.md`). **The engine, recognizer and learning were not touched**: everything new is a
+layer between a rendered round and the browser.
+- `fightkit/arena/bodymesh.py`: MakeHuman CC0 mesh on a 66-bone rig. `python -m fightkit.arena.bodymesh`
+  rebuilds `fightkit/arena/assets/body_v1.npz` (committed; the `.gitignore` has an exception for it).
+- `fightkit/arena/perform.py`: engine joints `(T, 24, 3)` to bone rotations. `fightkit/arena/looks.py`: glue,
+  per-fighter looks from `configs/arena_looks.yaml`, and `python -m fightkit.arena.looks` (body-vs-engine
+  check, writes `reports/arena_body_metrics.json`).
+- Viewer: `fightkit/app/static/arena.js` plus `static/arena/{body,material,stage}.js`.
+- Look at motion without a fight: `/arena?preview=kade` (round 1, no learning) and
+  `/arena?lab=jab,high_kick&fighter=sombat&solo=1`. `window.__arena` has capture hooks
+  (`seekPause`, `camOn`, `cam`, `info`, `debug`).
+
+Rules that hold the layer together (tests in `tests/test_arena_body.py`):
+- `perform` never changes its input joints; the recognizer watches the same array afterwards.
+- Stance style (`busy`) and kick-recovery reshaping (`hold`) switch off whenever either fighter's strike can
+  land or a contact is near, so what is shown at a contact is what the engine scored.
+
+Known and not fixed: several engine kicks (front, mid, hook, axe) land with the leg 30-60% extended, an
+artefact of the mocap fit in `arena/fit.py`. Fixing it changes reach and needs the recognizer retrained, so
+ask the user first. The user's stated next phase: rules of the fight, Mahoraga's monologues, larger fonts and
+a more readable interface, then visual insight into his counters.
+
+Learned the hard way:
+- **Never start several `/arena` fights in a row from scripts.** Each keeps learning in the background with
+  3 worker processes and they pile up on this 6 GB machine. Use `?preview=` or `?lab=` for captures.
+- Start the server with `python -m fightkit.app --no-browser` from scripts (the default opens a browser tab).
+- In the browser-automation skill here, `page.evaluate` runs in an isolated world: reach page globals by
+  `page.addScriptTag` and read results back through a DOM attribute (see
+  `checkpoints/scratch_scripts/shot_lab.mjs`, `lab.sh`, `sheet.py`).
+- `ruff format` rewraps lines: re-read a file before patching it by exact text.
+- Commit messages now end with the `Co-Authored-By` line of the model that did the work.
+
 ## Session 3 (2026-10-11): the Mahoraga arena
 
 The user redirected the project: synthetic fighters and visuals first, video later. Built in `fightkit/arena/`

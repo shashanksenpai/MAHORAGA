@@ -31,6 +31,7 @@ from fightkit.arena.learn import (
     observe,
     round_stats,
 )
+from fightkit.arena.looks import rig_stream
 from fightkit.arena.render import round_motion
 from fightkit.core.config import repo_root
 from fightkit.core.techniques import TechniqueSet, load_techniques
@@ -162,8 +163,17 @@ class Session:
             fps=30,
             n_frames=int(T),
             joints=_b64(rm.joints.astype(np.float32)),
+            rig=rig_stream(
+                rm.joints,
+                [self.me, self.opp],
+                [f.events for f in ar.f],
+                ar.hits,
+                (self.skill.level, 1),
+                self.ts,
+            ),  # fmt: skip
             fighters=[
                 dict(
+                    id=self.me.id,
                     name=self.me.name,
                     color=self.me.color,
                     style=self.me.style,
@@ -171,6 +181,7 @@ class Session:
                     level=self.skill.level,
                 ),
                 dict(
+                    id=self.opp.id,
                     name=self.opp.name,
                     color=self.opp.color,
                     style=self.opp.style,
@@ -300,6 +311,12 @@ class Session:
             after=_spec_view(self.me),
             seconds=round(time.time() - t0, 1),
         )
+
+    def preview(self) -> dict[str, Any]:
+        """Round 1 on its own, packaged as ``rounds`` yields it: a quick look, no learning after."""
+        plan = dict(spec=_spec_view(self.me), skill=self.skill.describe(), known=list(self.known))
+        ar, rm = self.play(1)
+        return self.package(1, ar, rm, None, plan)
 
     def rounds(self) -> Iterator[dict[str, Any]]:
         mind = None

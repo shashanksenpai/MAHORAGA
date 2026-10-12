@@ -40,12 +40,21 @@ How it is built (`fightkit/arena/`, `reports/arena1.md`, `reports/arena2.md`):
   - a raised shin: a check;
   - nothing: a miss. Slips and ducks work because the head is no longer there.
 - **Contact.** Bodies and feet are kept apart, and a contact solver stops limbs on the surface instead of passing through.
+- **Bodies** (`reports/arena3.md`). Each fighter is a skinned human mesh in his own colour, physique, attire and stance (`configs/arena_looks.yaml`). A visual layer turns the engine's 24 joints into full-body motion: pelvis, spine, shoulder girdle, wrists, knees, heels, toes, fingers and eyes. Fists, feet and heads stay where the engine scored them (median 0.3 cm at contact). The engine, the recognizer and the learning never see this layer. The mesh comes from MakeHuman's CC0 base mesh (`fightkit/arena/assets/README.md`).
+
+Two quick views need no learning step:
+
+- `http://127.0.0.1:8000/arena?preview=kade` plays round 1 against one pro on a loop.
+- `http://127.0.0.1:8000/arena?lab=jab,cross,high_kick&fighter=sombat&opponent=kade` plays chosen moves on a loop (add `&solo=1` to hide the opponent).
+
+In either, key K overlays the engine's own skeleton.
 - **Recognizer.** Mahoraga's eyes are the causal TCN retrained on 360 rendered rounds:
 
 ```bash
 python -m fightkit.arena.dataset --rounds 360 --workers 3      # ~20 min, data/arena_v1
 python -m fightkit.train.recognizer --config arena_recognizer.yaml --model tcn --seed 0   # ~10 min CPU
 python -m fightkit.arena.evaluate                              # adaptation study -> reports/arena_metrics.json
+python -m fightkit.arena.looks                                 # body-vs-engine check -> reports/arena_body_metrics.json
 ```
 
 The adaptation study covers 5 pros × 3 seeds × 4 rounds (`reports/arena2.md`).

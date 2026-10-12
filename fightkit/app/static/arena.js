@@ -2,17 +2,23 @@ import * as THREE from "three";
 import { OrbitControls } from "/static/vendor/OrbitControls.js";
 import { EffectComposer } from "/static/vendor/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "/static/vendor/jsm/postprocessing/RenderPass.js";
+import { ShaderPass } from "/static/vendor/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "/static/vendor/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "/static/vendor/jsm/postprocessing/OutputPass.js";
+import { Fighter, decodeStream, loadBody, loadTopology } from "/static/arena/body.js";
+import { createStage } from "/static/arena/stage.js";
 
 // ====================================================================== helpers
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pretty = (s) => String(s ?? "").replaceAll("_", " ");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const CYAN = new THREE.Color(0x7df9ff);
-// 24-joint skeleton (SMPL order)
-const J = { pelvis: 0, l_hip: 1, r_hip: 2, spine1: 3, l_knee: 4, r_knee: 5, spine2: 6, l_ankle: 7, r_ankle: 8, spine3: 9, l_foot: 10, r_foot: 11, neck: 12, l_collar: 13, r_collar: 14, head: 15, l_shoulder: 16, r_shoulder: 17, l_elbow: 18, r_elbow: 19, l_wrist: 20, r_wrist: 21, l_hand: 22, r_hand: 23 };
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const MAHORAGA = "#7df9ff";
+const QUERY = new URLSearchParams(location.search);
+const LAB = QUERY.get("lab");
+const PREVIEW = QUERY.get("preview");
+// 24-joint engine skeleton (SMPL order), only used by the debug overlay (key K)
 const PARENTS = [-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21];
 
 // ====================================================================== renderer and scene
@@ -20,274 +26,83 @@ const canvas = $("gl");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x03050a);
-scene.fog = new THREE.FogExp2(0x03050a, 0.055);
-const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 80);
-camera.position.set(0, 1.7, 6);
+scene.background = new THREE.Color(0x010403);
+const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 90);
+camera.position.set(0, 1.5, 6);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.enabled = false;
 controls.target.set(0, 1, 0);
-controls.maxPolarAngle = Math.PI * 0.49;
+controls.maxPolarAngle = Math.PI * 0.495;
 
-scene.add(new THREE.HemisphereLight(0x9fc6ff, 0x05070c, 0.55));
-const key = new THREE.DirectionalLight(0xd8ecff, 1.4);
-key.position.set(3, 7, 4);
-scene.add(key);
-const rimA = new THREE.PointLight(0x7df9ff, 14, 9, 1.6);
-const rimB = new THREE.PointLight(0xff5a36, 14, 9, 1.6);
-scene.add(rimA, rimB);
+const stage = createStage(scene);
 
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.62, 0.5, 0.3);
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.5, 0.68);
 composer.addPass(bloom);
+// grade: green in the shadows, a vignette and a breath of grain
+const grade = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uPunch: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uPunch; varying vec2 vUv;
+    float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    void main(){
+      vec2 d = vUv - 0.5;
+      float r2 = dot(d, d);
+      vec2 shift = d * (0.0025 + 0.012 * uPunch) * r2 * 4.0;
+      vec3 c = vec3(texture2D(tDiffuse, vUv + shift).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - shift).b);
+      float lum = dot(c, vec3(0.299, 0.587, 0.114));
+      c += vec3(0.0, 0.012, 0.006) * (1.0 - smoothstep(0.0, 0.25, lum));
+      c *= 1.0 - 0.55 * smoothstep(0.18, 0.62, r2);
+      c += (hash(vUv * 800.0 + uTime) - 0.5) * 0.022;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+});
+composer.addPass(grade);
 composer.addPass(new OutputPass());
 
+let viewShift = 0; // px: keeps the action centred in the part of the screen the side panel leaves free
 function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   composer.setSize(w, h);
   camera.aspect = w / h;
+  if (viewShift) camera.setViewOffset(w, h, viewShift, 0, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
 window.addEventListener("resize", resize);
 resize();
-
-// ---------------------------------------------------------------------- arena floor
-const floorMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 }, uA: { value: CYAN.clone() }, uB: { value: new THREE.Color(0xff5a36) } },
-  vertexShader: `varying vec3 vPos; void main(){ vPos=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vPos,1.); }`,
-  fragmentShader: `
-    uniform float uTime; uniform vec3 uA; uniform vec3 uB; varying vec3 vPos;
-    float grid(vec2 p, float s){ vec2 q=p/s; vec2 g=abs(fract(q-0.5)-0.5)/fwidth(q); return 1.0-min(min(g.x,g.y),1.0); }
-    void main(){
-      vec2 p=vPos.xz; float r=length(p);
-      float fade=1.0-smoothstep(2.5,9.0,r);
-      vec3 col=vec3(0.010,0.016,0.028)*(1.0-0.5*smoothstep(0.0,9.0,r));
-      col+=vec3(0.22,0.75,0.95)*(grid(p,1.0)*0.20+grid(p,0.25)*0.05)*fade;
-      float ring=smoothstep(0.035,0.0,abs(r-4.2)); col+=vec3(0.45,0.95,1.0)*ring*1.1;
-      col+=vec3(0.35,0.55,1.0)*smoothstep(0.012,0.0,abs(r-4.36))*0.7;
-      float ang=atan(p.y,p.x); float ticks=step(0.985,cos(ang*48.0))*smoothstep(0.12,0.0,abs(r-4.55));
-      col+=vec3(0.4,0.9,1.0)*ticks*0.6;
-      float pulse=smoothstep(0.10,0.0,abs(r-mod(uTime*1.1,9.0)))*0.14*fade; col+=vec3(0.3,0.85,1.0)*pulse;
-      float cen=smoothstep(0.5,0.0,r)*0.06; col+=vec3(0.4,0.9,1.0)*cen;
-      gl_FragColor=vec4(col,1.0);
-    }`,
-});
-const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 160), floorMat);
-floor.rotation.x = -Math.PI / 2;
-scene.add(floor);
-// pylons around the ring
-for (let k = 0; k < 8; k++) {
-  const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.1, 8), new THREE.MeshBasicMaterial({ color: 0x7df9ff }));
-  p.position.set(Math.cos(a) * 4.9, 0.55, Math.sin(a) * 4.9);
-  scene.add(p);
-}
-// drifting particles
-const dustN = 500;
-const dustGeo = new THREE.BufferGeometry();
-const dustPos = new Float32Array(dustN * 3);
-for (let i = 0; i < dustN; i++) {
-  const r = 1.5 + Math.random() * 9, a = Math.random() * Math.PI * 2;
-  dustPos.set([Math.cos(a) * r, Math.random() * 6, Math.sin(a) * r], i * 3);
-}
-dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0x7df9ff, size: 0.025, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-scene.add(dust);
-
-// soft contact shadow texture
-const shadowTex = (() => {
-  const c = document.createElement("canvas"); c.width = c.height = 64;
-  const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, "rgba(0,0,0,0.75)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-})();
-
-// ====================================================================== mannequin
-function rimMaterial(rim, base = 0x0b111d) {
-  const m = new THREE.MeshStandardMaterial({ color: base, metalness: 0.55, roughness: 0.36 });
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.rimColor = { value: new THREE.Color(rim) };
-    sh.fragmentShader = "uniform vec3 rimColor;\n" + sh.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      `float rimF = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-       outgoingLight += rimColor * pow(rimF, 3.0) * 0.85;
-       #include <opaque_fragment>`);
-  };
-  return m;
-}
-
-function taperedCapsule(r0, r1, len, seg = 14) {
-  const pts = [];
-  for (let i = 0; i <= 6; i++) { const t = -Math.PI / 2 + (i / 6) * (Math.PI / 2); pts.push(new THREE.Vector2(Math.max(r0 * Math.cos(t), 1e-4), r0 * Math.sin(t))); }
-  for (let i = 0; i <= 6; i++) { const t = (i / 6) * (Math.PI / 2); pts.push(new THREE.Vector2(Math.max(r1 * Math.cos(t), 1e-4), len + r1 * Math.sin(t))); }
-  return new THREE.LatheGeometry(pts, seg);
-}
-
-const UP = new THREE.Vector3(0, 1, 0);
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
-const jv = (J3, i, out) => out.set(J3[i * 3], J3[i * 3 + 1], J3[i * 3 + 2]);
-
-class Mannequin {
-  constructor(color, first, isMahoraga) {
-    this.color = new THREE.Color(color);
-    this.group = new THREE.Group();
-    scene.add(this.group);
-    const body = rimMaterial(this.color);
-    const glove = new THREE.MeshStandardMaterial({ color: this.color.clone().multiplyScalar(0.35), emissive: this.color, emissiveIntensity: 0.35, metalness: 0.3, roughness: 0.4 });
-    const glow = new THREE.MeshBasicMaterial({ color: this.color });
-    const len = (a, b) => jv(first, a, _a).distanceTo(jv(first, b, _b));
-    // limbs: [joint a, joint b, r0, r1]
-    const L = [
-      ["l_shoulder", "l_elbow", 0.056, 0.046], ["r_shoulder", "r_elbow", 0.056, 0.046],
-      ["l_elbow", "l_wrist", 0.045, 0.036], ["r_elbow", "r_wrist", 0.045, 0.036],
-      ["l_hip", "l_knee", 0.086, 0.062], ["r_hip", "r_knee", 0.086, 0.062],
-      ["l_knee", "l_ankle", 0.06, 0.043], ["r_knee", "r_ankle", 0.06, 0.043],
-      ["neck", "head", 0.048, 0.05],
-    ];
-    this.limbs = L.map(([a, b, r0, r1]) => {
-      const mesh = new THREE.Mesh(taperedCapsule(r0, r1, len(J[a], J[b])), body);
-      this.group.add(mesh);
-      return { a: J[a], b: J[b], mesh };
-    });
-    const ell = (sx, sy, sz, mat = body) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mat); m.scale.set(sx, sy, sz); this.group.add(m); return m; };
-    this.chest = ell(0.19, 0.16, 0.115);
-    this.abs = ell(0.145, 0.13, 0.1);
-    this.hips = ell(0.165, 0.1, 0.115);
-    this.head = ell(0.094, 0.118, 0.104);
-    this.delts = [ell(0.066, 0.066, 0.066), ell(0.066, 0.066, 0.066)];
-    this.fists = [ell(0.052, 0.05, 0.068, glove), ell(0.052, 0.05, 0.068, glove)];
-    this.feet = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 1), glove); this.group.add(m); return m; });
-    this.visor = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.028, 0.03), glow);
-    this.group.add(this.visor);
-    this.balls = ["l_elbow", "r_elbow", "l_knee", "r_knee", "l_wrist", "r_wrist", "l_hip", "r_hip"].map((n) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), glow); this.group.add(m); return { i: J[n], m };
-    });
-    // diagram overlay: the skeleton as thin glowing lines
-    const lg = new THREE.BufferGeometry();
-    this.linePos = new Float32Array(23 * 6);
-    lg.setAttribute("position", new THREE.BufferAttribute(this.linePos, 3));
-    this.lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: this.color, transparent: true, opacity: 0.35, depthTest: false }));
-    this.lines.renderOrder = 5;
-    this.group.add(this.lines);
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-    this.shadow.rotation.x = -Math.PI / 2;
-    scene.add(this.shadow);
-    // the wheel: Mahoraga turns it one notch every time he adapts
-    if (isMahoraga) {
-      const w = new THREE.Group();
-      const ringM = new THREE.MeshBasicMaterial({ color: this.color });
-      w.add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.008, 8, 48), ringM));
-      w.add(new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.007, 8, 24), ringM));
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.25, 6), ringM);
-        sp.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0);
-        sp.rotation.z = a - Math.PI / 2;
-        w.add(sp);
-        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), ringM);
-        knob.position.set(Math.cos(a) * 0.245, Math.sin(a) * 0.245, 0);
-        w.add(knob);
-      }
-      w.rotation.x = Math.PI / 2;
-      this.wheel = w;
-      this.wheelTurn = 0;
-      this.wheelTarget = 0;
-      this.group.add(w);
-    }
-  }
-
-  orient(mesh, a, b) {
-    _d.subVectors(b, a).normalize();
-    mesh.position.copy(a);
-    mesh.quaternion.setFromUnitVectors(UP, _d);
-  }
-
-  basis(mesh, center, right, up) {
-    _x.copy(right).normalize();
-    _y.copy(up).addScaledVector(_x, -_x.dot(up)).normalize();
-    _z.crossVectors(_x, _y);
-    _m.makeBasis(_x, _y, _z);
-    mesh.quaternion.setFromRotationMatrix(_m);
-    mesh.position.copy(center);
-  }
-
-  update(P, dt) {
-    const v = (i) => new THREE.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]);
-    for (const l of this.limbs) this.orient(l.mesh, v(l.a), v(l.b));
-    const pel = v(J.pelvis), s1 = v(J.spine1), s2 = v(J.spine2), s3 = v(J.spine3), neck = v(J.neck), head = v(J.head);
-    const ls = v(J.l_shoulder), rs = v(J.r_shoulder), lh = v(J.l_hip), rh = v(J.r_hip);
-    const shRight = rs.clone().sub(ls), hipRight = rh.clone().sub(lh);
-    this.basis(this.chest, s3.clone().lerp(s2, 0.25).add(new THREE.Vector3(0, 0.02, 0)), shRight, neck.clone().sub(s2));
-    this.basis(this.abs, s1.clone().lerp(s2, 0.55), shRight.clone().lerp(hipRight, 0.5), s2.clone().sub(s1));
-    this.basis(this.hips, pel.clone().lerp(s1, 0.15), hipRight, s1.clone().sub(pel));
-    const hUp = head.clone().sub(neck).normalize();
-    const hc = head.clone().addScaledVector(hUp, 0.055);
-    this.basis(this.head, hc, shRight, hUp);
-    const fwd = new THREE.Vector3().crossVectors(hUp, shRight).normalize();
-    this.basis(this.visor, hc.clone().addScaledVector(fwd, 0.088).addScaledVector(hUp, 0.012), shRight, hUp);
-    this.delts[0].position.copy(ls); this.delts[1].position.copy(rs);
-    [["l_wrist", "l_hand"], ["r_wrist", "r_hand"]].forEach(([w, h], k) => {
-      const W = v(J[w]), H = v(J[h]);
-      this.fists[k].position.copy(W.clone().lerp(H, 0.65));
-      _d.subVectors(H, W).normalize();
-      this.fists[k].quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), _d);
-    });
-    [["l_ankle", "l_foot"], ["r_ankle", "r_foot"]].forEach(([a, f], k) => {
-      const A = v(J[a]), F = v(J[f]);
-      const d = F.clone().sub(A); const L = d.length();
-      const m = this.feet[k];
-      m.scale.set(1, 1, L + 0.06);
-      m.position.copy(A.clone().lerp(F, 0.45)).add(new THREE.Vector3(0, -0.025, 0));
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize());
-    });
-    for (const b of this.balls) b.m.position.copy(v(b.i));
-    for (let c = 1; c < 24; c++) {
-      const p = PARENTS[c];
-      this.linePos.set([P[p * 3], P[p * 3 + 1], P[p * 3 + 2], P[c * 3], P[c * 3 + 1], P[c * 3 + 2]], (c - 1) * 6);
-    }
-    this.lines.geometry.attributes.position.needsUpdate = true;
-    this.shadow.position.set(pel.x, 0.003, pel.z);
-    if (this.wheel) {
-      this.wheelTurn += (this.wheelTarget - this.wheelTurn) * Math.min(1, dt * 4);
-      this.wheel.position.copy(hc).addScaledVector(hUp, 0.3);
-      this.wheel.rotation.z = this.wheelTurn;
-    }
-  }
-
-  turnWheel(n = 1) { if (this.wheel) this.wheelTarget += n * (Math.PI / 4); }
-
-  dispose() {
-    scene.remove(this.group, this.shadow);
-    this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-  }
-}
+function setViewShift(px) { viewShift = px; resize(); }
 
 // ====================================================================== effects
 const fx = [];
+const dotTex = (() => { // soft round particle
+  const c = document.createElement("canvas"); c.width = c.height = 32;
+  const g = c.getContext("2d"), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,0.75)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+})();
 function spark(point, color, big) {
-  const n = big ? 46 : 22;
+  const n = big ? 60 : 26;
   const g = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3), vel = [];
   for (let i = 0; i < n; i++) {
     pos.set(point, i * 3);
-    const d = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(1.5 + Math.random() * (big ? 3.5 : 2));
-    vel.push(d);
+    vel.push(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(1.5 + Math.random() * (big ? 4.2 : 2.2)));
   }
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const m = new THREE.PointsMaterial({ color, size: big ? 0.05 : 0.035, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const m = new THREE.PointsMaterial({ color, map: dotTex, size: big ? 0.075 : 0.05, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   const pts = new THREE.Points(g, m);
   scene.add(pts);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.075, 40), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.078, 40), new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   ring.position.fromArray(point);
   scene.add(ring);
-  fx.push({ pts, vel, ring, life: 0, max: 0.55 });
+  fx.push({ pts, vel, ring, life: 0, max: big ? 0.7 : 0.5, grow: big ? 11 : 7 });
 }
 function floatText(point, text, color) {
   const c = document.createElement("canvas"); c.width = 256; c.height = 96;
@@ -295,8 +110,8 @@ function floatText(point, text, color) {
   g.font = "600 54px Bahnschrift, Segoe UI, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
   g.shadowColor = color; g.shadowBlur = 18; g.fillStyle = "#fff"; g.fillText(text, 128, 48);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
-  s.scale.set(0.3, 0.113, 1);
-  s.position.fromArray(point).add(new THREE.Vector3(0, 0.15, 0));
+  s.scale.set(0.34, 0.128, 1);
+  s.position.fromArray(point).add(new THREE.Vector3(0, 0.16, 0));
   s.renderOrder = 10;
   scene.add(s);
   fx.push({ sprite: s, life: 0, max: 1.0 });
@@ -312,7 +127,7 @@ function stepFx(dt) {
       e.vel.forEach((v, k) => { p[k * 3] += v.x * dt; p[k * 3 + 1] += v.y * dt - 2.5 * dt * e.life; p[k * 3 + 2] += v.z * dt; });
       e.pts.geometry.attributes.position.needsUpdate = true;
       e.pts.material.opacity = 1 - u;
-      e.ring.scale.setScalar(1 + u * 7);
+      e.ring.scale.setScalar(1 + u * e.grow);
       e.ring.material.opacity = (1 - u) * 0.9;
       e.ring.lookAt(camera.position);
     }
@@ -324,73 +139,107 @@ function stepFx(dt) {
     }
   }
 }
-// strike trails for fists and feet
+
+// Strike trails: a ribbon behind each fist and foot, lit only when the limb is fast.
+const TRAIL = 14;
 class Trails {
   constructor(color) {
     this.color = new THREE.Color(color);
-    this.tips = [J.l_hand, J.r_hand, J.l_foot, J.r_foot];
-    this.hist = this.tips.map(() => []);
-    this.lines = this.tips.map(() => {
+    this.hist = [[], [], [], []];
+    this.meshes = this.hist.map(() => {
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12 * 3), 3));
-      g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(12 * 3), 3));
-      const l = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-      scene.add(l);
-      return l;
+      g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(TRAIL * 2 * 3), 3));
+      g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(TRAIL * 2 * 3), 3));
+      const idx = [];
+      for (let i = 0; i < TRAIL - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      g.setIndex(idx);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.frustumCulled = false;
+      scene.add(m);
+      return m;
     });
+    this.tmp = new THREE.Vector3();
   }
-  update(P, speedScale) {
-    this.tips.forEach((t, k) => {
+  update(tips, widths, rate, moving) {
+    tips.forEach((tip, k) => {
       const h = this.hist[k];
-      h.push([P[t * 3], P[t * 3 + 1], P[t * 3 + 2]]);
-      if (h.length > 12) h.shift();
-      const n = h.length;
-      const sp = n > 1 ? Math.hypot(h[n - 1][0] - h[n - 2][0], h[n - 1][1] - h[n - 2][1], h[n - 1][2] - h[n - 2][2]) * 60 * speedScale : 0;
-      const on = Math.min(1, Math.max(0, (sp - 3.0) / 3.0));
-      const g = this.lines[k].geometry;
+      if (moving) { h.push(tip.clone()); if (h.length > TRAIL) h.shift(); }
+      const n = h.length, g = this.meshes[k].geometry;
       const pa = g.attributes.position.array, ca = g.attributes.color.array;
-      for (let i = 0; i < 12; i++) {
-        const q = h[Math.max(0, n - 12 + i)] || h[n - 1];
-        pa.set(q, i * 3);
-        const a = (i / 11) ** 2 * on;
-        ca.set([this.color.r * a, this.color.g * a, this.color.b * a], i * 3);
+      const sp = n > 2 ? h[n - 1].distanceTo(h[n - 3]) * 30 * rate.fps / Math.max(rate.play, 0.05) / 60 : 0;
+      const on = clamp01((sp - 4.0) / 5.0);
+      for (let i = 0; i < TRAIL; i++) {
+        const j = Math.max(0, n - TRAIL + i), q = h[j] || tip, prev = h[Math.max(0, j - 1)] || q;
+        // ribbon width across the direction of travel, facing the camera
+        const dir = this.tmp.subVectors(q, prev);
+        const side = dir.cross(new THREE.Vector3().subVectors(camera.position, q)).normalize().multiplyScalar(widths[k] * (i / (TRAIL - 1)));
+        pa.set([q.x + side.x, q.y + side.y, q.z + side.z, q.x - side.x, q.y - side.y, q.z - side.z], i * 6);
+        const a = (i / (TRAIL - 1)) ** 2 * on * 0.8;
+        for (let c = 0; c < 2; c++) ca.set([this.color.r * a, this.color.g * a, this.color.b * a], i * 6 + c * 3);
       }
       g.attributes.position.needsUpdate = true;
       g.attributes.color.needsUpdate = true;
     });
   }
   reset() { this.hist.forEach((h) => (h.length = 0)); }
-  dispose() { this.lines.forEach((l) => { scene.remove(l); l.geometry.dispose(); }); }
+  dispose() { this.meshes.forEach((m) => { scene.remove(m); m.geometry.dispose(); }); }
+}
+
+// Mahoraga's wheel: it turns one notch every time he adapts.
+function makeWheel(color) {
+  const w = new THREE.Group();
+  const m = new THREE.MeshBasicMaterial({ color });
+  w.add(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.008, 8, 48), m));
+  w.add(new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.007, 8, 24), m));
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.25, 6), m);
+    sp.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0);
+    sp.rotation.z = a - Math.PI / 2;
+    w.add(sp);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), m);
+    knob.position.set(Math.cos(a) * 0.245, Math.sin(a) * 0.245, 0);
+    w.add(knob);
+  }
+  const holder = new THREE.Group();
+  w.rotation.x = Math.PI / 2;
+  holder.add(w);
+  holder.userData = { spin: w, turn: 0, target: 0 };
+  return holder;
 }
 
 // ====================================================================== fight state
 const S = {
-  fighters: [], fight: null, opp: null, nRounds: 4, packets: [], round: null, mind: null,
+  fighters: [], fight: null, opp: null, nRounds: 4, packets: [], round: null,
   frame: 0, playing: false, speed: 1, cinematic: true, camAngle: 0.6, results: [], hitIdx: 0, ctrIdx: 0,
-  data: null, rigs: [], trails: [], awaitingEnd: false, lastHp: [100, 100],
+  stream: null, bodies: [], bodyIds: [], trails: [], wheel: null, awaitingEnd: false,
+  slow: 0, rate: 1, time: 0, debug: null, lab: false, punch: 0,
 };
 
-function decode(g) {
+async function ensureBodies(fighters) {
+  const ids = fighters.map((f) => f.id);
+  if (ids.join() === S.bodyIds.join() && S.bodies.length) return;
+  S.bodies.forEach((b) => b.dispose()); S.trails.forEach((t) => t.dispose());
+  if (S.wheel) scene.remove(S.wheel);
+  const topo = await loadTopology();
+  const data = await Promise.all(ids.map(loadBody));
+  S.bodies = fighters.map((f, k) => new Fighter(scene, topo, data[k], { color: f.color }));
+  S.bodies.forEach((b, k) => b.material.uniforms.uRivalColor.value.copy(S.bodies[1 - k].color));
+  S.trails = fighters.map((f) => new Trails(f.color));
+  S.bodyIds = ids;
+  S.wheel = null;
+  if (ids[0] === "mahoraga") { S.wheel = makeWheel(new THREE.Color(fighters[0].color)); scene.add(S.wheel); }
+}
+
+function decodeJoints(g) {
   const bin = atob(g.b64);
   const u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const i16 = new Int16Array(u8.buffer);
-  const f = new Float32Array(i16.length);
-  for (let i = 0; i < i16.length; i++) f[i] = i16[i] / 1000;
-  return { f, T: g.shape[0] };
-}
-const tmpA = new Float32Array(72), tmpB = new Float32Array(72);
-function poseAt(k, fr) {
-  const { f, T } = S.data;
-  const i0 = Math.max(0, Math.min(T - 1, Math.floor(fr))), i1 = Math.min(T - 1, i0 + 1), w = fr - Math.floor(fr);
-  const out = k ? tmpB : tmpA;
-  const o0 = (i0 * 2 + k) * 72, o1 = (i1 * 2 + k) * 72;
-  for (let j = 0; j < 72; j++) out[j] = f[o0 + j] * (1 - w) + f[o1 + j] * w;
-  return out;
+  return new Int16Array(u8.buffer);
 }
 
 // ====================================================================== mind panel
-function bar(v) { return `<div class="bar"><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></i></div>`; }
+function bar(v) { return `<div class="bar"><i style="width:${Math.round(clamp01(v) * 100)}%"></i></div>`; }
 function renderMind(p) {
   const plan = p.plan, mind = p.mind;
   const sk = plan.skill;
@@ -444,14 +293,14 @@ function drawTimeline() {
   const R = S.round; if (!R) return;
   const X = (t) => (t / R.n_frames) * w;
   g.fillStyle = "rgba(255,255,255,0.05)"; g.fillRect(0, h / 2 - 1, w, 2);
-  for (const hh of R.hits) {
+  for (const hh of R.hits || []) {
     if (hh.outcome !== "hit") continue;
-    g.fillStyle = hh.attacker === 0 ? "#7df9ff" : S.opp.color;
+    g.fillStyle = hh.attacker === 0 ? MAHORAGA : S.opp.color;
     const up = hh.attacker === 0;
     const len = 3 + hh.damage * 1.2;
     g.fillRect(X(hh.t) - 1, up ? h / 2 - len : h / 2, 2, len);
   }
-  for (const [t] of R.counters_used) { g.fillStyle = "#3dffa8"; g.beginPath(); g.arc(X(t), 4, 2.5, 0, 7); g.fill(); }
+  for (const [t] of R.counters_used || []) { g.fillStyle = "#3dffa8"; g.beginPath(); g.arc(X(t), 4, 2.5, 0, 7); g.fill(); }
   g.fillStyle = "#fff"; g.fillRect(X(S.frame) - 1, 0, 2, h);
 }
 $("track").addEventListener("click", (e) => {
@@ -461,25 +310,27 @@ $("track").addEventListener("click", (e) => {
 });
 
 // ====================================================================== playback
-function setRound(p) {
+async function setRound(p) {
+  await ensureBodies(p.fighters);
   S.round = p;
-  S.data = decode(p.joints);
-  S.rigs.forEach((r) => r.dispose()); S.trails.forEach((t) => t.dispose());
-  const f0 = poseAt(0, 0).slice(), f1 = poseAt(1, 0).slice();
-  S.rigs = [new Mannequin(0x7df9ff, f0, true), new Mannequin(S.opp.color, f1, false)];
-  S.rigs[0].wheelTarget = S.rigs[0].wheelTurn = (p.round - 1) * (Math.PI / 4);
-  S.trails = [new Trails(0x7df9ff), new Trails(S.opp.color)];
-  rimB.color.set(S.opp.color);
-  floorMat.uniforms.uB.value.set(S.opp.color);
-  document.documentElement.style.setProperty("--opp", S.opp.color);
-  $("nameA").textContent = "MAHORAGA"; $("styleA").textContent = p.plan.skill.level > 1 ? "Adapting" : "Beginner";
+  S.stream = decodeStream(p.rig);
+  S.debug?.reset(p);
+  const lvl = p.plan?.skill.level ?? 1;
+  S.bodies[0].material.uniforms.uAura.value = S.bodyIds[0] === "mahoraga" ? clamp01((lvl - 1) / 4) * 0.8 : 0;
+  if (S.wheel) S.wheel.userData.target = S.wheel.userData.turn = ((p.round ?? 1) - 1) * (Math.PI / 4);
+  document.documentElement.style.setProperty("--opp", p.fighters[1].color);
+  S.frame = 0; S.hitIdx = 0; S.ctrIdx = 0; S.slow = 0;
+  S.bodies.forEach((b) => b.resetTrail()); S.trails.forEach((t) => t.reset());
+  if (p.kind === "lab") return;
+  $("nameA").textContent = "MAHORAGA"; $("styleA").textContent = lvl > 1 ? "Adapting" : "Beginner";
   $("nameB").textContent = p.fighters[1].name.toUpperCase(); $("styleB").textContent = p.fighters[1].style;
-  $("lvl").textContent = `LV ${p.plan.skill.level}`;
+  $("lvl").textContent = `LV ${lvl}`;
   $("roundTxt").textContent = `ROUND ${p.round} / ${p.n_rounds}`;
   renderPips();
   renderMind(p);
-  S.frame = 0; S.hitIdx = 0; S.ctrIdx = 0; S.awaitingEnd = true; S.lastHp = [100, 100];
+  S.awaitingEnd = true;
   $("hud").hidden = $("mind").hidden = $("transport").hidden = false;
+  setViewShift(190);
 }
 function renderPips() {
   $("pips").innerHTML = Array.from({ length: S.nRounds }, (_, i) => {
@@ -488,10 +339,13 @@ function renderPips() {
   }).join("");
 }
 function seek(f) {
-  S.frame = Math.max(0, Math.min(S.round.n_frames - 1, f));
-  S.hitIdx = S.round.hits.findIndex((h) => h.t >= S.frame); if (S.hitIdx < 0) S.hitIdx = S.round.hits.length;
-  S.ctrIdx = S.round.counters_used.findIndex((c) => c[0] >= S.frame); if (S.ctrIdx < 0) S.ctrIdx = S.round.counters_used.length;
-  S.trails.forEach((t) => t.reset());
+  const R = S.round;
+  S.frame = Math.max(0, Math.min(R.n_frames - 1, f));
+  const hits = R.hits || [], ctr = R.counters_used || [];
+  S.hitIdx = hits.findIndex((h) => h.t >= S.frame); if (S.hitIdx < 0) S.hitIdx = hits.length;
+  S.ctrIdx = ctr.findIndex((c) => c[0] >= S.frame); if (S.ctrIdx < 0) S.ctrIdx = ctr.length;
+  S.bodies.forEach((b) => b.resetTrail()); S.trails.forEach((t) => t.reset());
+  S.slow = 0;
 }
 function currentMove(k) {
   const L = S.round.labels[k];
@@ -500,6 +354,7 @@ function currentMove(k) {
 }
 function hud() {
   const R = S.round;
+  if (R.kind === "lab") return;
   const i = Math.min(Math.floor(S.frame / R.health_step), R.health[0].length - 1);
   const hp = [R.health[0][i], R.health[1][i]];
   $("hpA").style.width = `${Math.max(0, hp[0])}%`; $("hpB").style.width = `${Math.max(0, hp[1])}%`;
@@ -511,26 +366,33 @@ function hud() {
 }
 function events() {
   const R = S.round;
-  while (S.hitIdx < R.hits.length && R.hits[S.hitIdx].t <= S.frame) {
-    const h = R.hits[S.hitIdx++];
-    const col = h.attacker === 0 ? 0x7df9ff : new THREE.Color(S.opp.color).getHex();
+  const hits = R.hits || [], ctr = R.counters_used || [];
+  while (S.hitIdx < hits.length && hits[S.hitIdx].t <= S.frame) {
+    const h = hits[S.hitIdx++];
+    const atk = S.bodies[h.attacker], def = S.bodies[1 - h.attacker];
+    const hex = `#${atk.color.getHexString()}`;
     if (h.outcome === "hit") {
-      spark(h.point, col, h.damage >= 6);
-      floatText(h.point, `-${Math.round(h.damage)}`, h.attacker === 0 ? "#7df9ff" : S.opp.color);
-      shake = Math.max(shake, Math.min(0.06, 0.006 * h.damage));
+      const big = h.damage >= 6;
+      spark(h.point, atk.color, big);
+      floatText(h.point, `-${Math.round(h.damage)}`, hex);
+      shake = Math.max(shake, Math.min(0.07, 0.007 * h.damage));
+      def.flash(Math.min(1, 0.35 + h.damage * 0.07));
+      S.punch = Math.max(S.punch, Math.min(1, h.damage / 10));
+      if (big) { S.slow = Math.max(S.slow, h.damage >= 9 ? 0.55 : 0.32); stage.pulse(h.point[0], h.point[2], atk.color, Math.min(1.2, h.damage / 8)); }
     } else {
-      spark(h.point, 0x9fb7d8, false);
+      spark(h.point, new THREE.Color(0x9fb7d8), false);
       floatText(h.point, h.outcome.toUpperCase(), "#9fb7d8");
+      def.flash(0.18);
     }
   }
-  while (S.ctrIdx < R.counters_used.length && R.counters_used[S.ctrIdx][0] <= S.frame) {
-    const [, tag] = R.counters_used[S.ctrIdx++];
+  while (S.ctrIdx < ctr.length && ctr[S.ctrIdx][0] <= S.frame) {
+    const [, tag] = ctr[S.ctrIdx++];
     const trig = tag.split(":")[1];
     $("counterFlash").innerHTML = `◈ COUNTER · read <b>${esc(pretty(trig))}</b>`;
     $("counterFlash").classList.add("on");
     setTimeout(() => $("counterFlash").classList.remove("on"), 1300);
     document.querySelectorAll(`#mCounters .it[data-trig="${CSS.escape(trig)}"]`).forEach((el) => { el.classList.add("fired"); setTimeout(() => el.classList.remove("fired"), 1100); });
-    S.rigs[0]?.turnWheel(1);
+    if (S.wheel) S.wheel.userData.target += Math.PI / 4;
   }
 }
 
@@ -541,24 +403,59 @@ function banner(a, b = "", ms = 2200) {
   return sleep(ms);
 }
 
+// ====================================================================== debug overlay (key K)
+// The engine's own 24-joint skeleton drawn over the bodies, to check that the two agree.
+function makeDebug() {
+  const lines = [0, 1].map(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(23 * 6), 3));
+    const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true, opacity: 0.9 }));
+    l.renderOrder = 20; l.frustumCulled = false;
+    scene.add(l);
+    return l;
+  });
+  let j = null, T = 0;
+  return {
+    reset(p) { j = decodeJoints(p.joints); T = p.joints.shape[0]; },
+    update(fr) {
+      if (!j) return;
+      const i = Math.max(0, Math.min(T - 1, Math.round(fr)));
+      lines.forEach((l, k) => {
+        const a = l.geometry.attributes.position.array, o = (i * 2 + k) * 72;
+        for (let c = 1; c < 24; c++) {
+          const p = PARENTS[c];
+          for (let d = 0; d < 3; d++) { a[(c - 1) * 6 + d] = j[o + p * 3 + d] / 1000; a[(c - 1) * 6 + 3 + d] = j[o + c * 3 + d] / 1000; }
+        }
+        l.geometry.attributes.position.needsUpdate = true;
+      });
+    },
+    dispose() { lines.forEach((l) => { scene.remove(l); l.geometry.dispose(); }); },
+  };
+}
+function toggleDebug() {
+  if (S.debug) { S.debug.dispose(); S.debug = null; return; }
+  S.debug = makeDebug();
+  if (S.round) S.debug.reset(S.round);
+}
+
 // ====================================================================== camera
 const camTarget = new THREE.Vector3(0, 1, 0);
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _v = new THREE.Vector3();
+let manualCam = false;
 function updateCamera(dt) {
-  if (!S.data) return;
-  const a = poseAt(0, S.frame), b = poseAt(1, S.frame);
-  const pa = new THREE.Vector3(a[0], 0, a[2]), pb = new THREE.Vector3(b[0], 0, b[2]);
-  const mid = pa.clone().add(pb).multiplyScalar(0.5); mid.y = 1.0;
-  camTarget.lerp(mid, Math.min(1, dt * 2.5));
-  rimA.position.set(pa.x, 2.4, pa.z); rimB.position.set(pb.x, 2.4, pb.z);
+  if (!S.bodies.length || manualCam) return;
+  const pa = S.bodies[0].bone("pelvis", _pa), pb = S.bodies[1].bone("pelvis", _pb);
+  const mid = _v.addVectors(pa, pb).multiplyScalar(0.5); mid.y = 0.93;
+  camTarget.lerp(mid, Math.min(1, dt * 3.0));
   if (!S.cinematic) { controls.target.copy(camTarget); return; }
-  const sep = pa.distanceTo(pb);
-  const line = pb.clone().sub(pa); const side = Math.atan2(line.z, line.x) + Math.PI / 2;
-  S.camAngle += dt * 0.06;
-  const ang = side + 0.55 * Math.sin(S.camAngle);
-  const r = 3.4 + sep * 0.9;
-  const want = new THREE.Vector3(camTarget.x + Math.cos(ang) * r, 1.45 + 0.25 * Math.sin(S.camAngle * 0.7), camTarget.z + Math.sin(ang) * r);
-  camera.position.lerp(want, Math.min(1, dt * 1.2));
-  if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake *= 0.85; }
+  const sep = Math.hypot(pa.x - pb.x, pa.z - pb.z);
+  const side = Math.atan2(pb.z - pa.z, pb.x - pa.x) + Math.PI / 2;
+  S.camAngle += dt * 0.07;
+  const ang = side + 0.6 * Math.sin(S.camAngle);
+  const r = (3.25 + sep * 1.0) * (1 - 0.12 * clamp01(S.slow * 2.5));
+  const want = new THREE.Vector3(camTarget.x + Math.cos(ang) * r, 1.15 + 0.22 * Math.sin(S.camAngle * 0.7), camTarget.z + Math.sin(ang) * r);
+  camera.position.lerp(want, Math.min(1, dt * 1.6));
+  if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake *= 0.85; if (shake < 1e-4) shake = 0; }
   camera.lookAt(camTarget);
 }
 $("cam").onclick = () => {
@@ -568,28 +465,65 @@ $("cam").onclick = () => {
 };
 
 // ====================================================================== main loop
+const TIPS = [["l_hand", "l_fist"], ["r_hand", "r_fist"]];
+const _tips = [0, 1, 2, 3].map(() => new THREE.Vector3());
+const _f1 = new THREE.Vector3(), _f2 = new THREE.Vector3(), _hd = new THREE.Vector3(), _up = new THREE.Vector3();
+function pose() {
+  S.bodies.forEach((b, k) => b.pose(S.stream, k, S.frame));
+  S.bodies.forEach((b, k) => {
+    const other = S.bodies[1 - k];
+    b.material.uniforms.uRivalPos.value.copy(other.bone("spine4", _v));
+    if (S.solo) b.material.uniforms.uRivalColor.value.setScalar(0);
+    b.extras.forEach((e) => { e.mat.uniforms.uRivalPos.value.copy(_v); e.mat.uniforms.uRivalColor.value.copy(other.color); });
+    if (S.solo && k === 1) { stage.setFighter(k, new THREE.Color(0, 0, 0), _pa.set(0, 0, 99), _pa, _pa); return; }
+    stage.setFighter(k, b.color, b.bone("pelvis", _pa), b.bone("l_toes", _f1), b.bone("r_toes", _f2));
+  });
+  if (S.wheel) {
+    const b = S.bodies[0], w = S.wheel.userData;
+    b.landmark("head", "head_top", _hd);
+    b.direction("head", [0, 1, 0], _up);
+    S.wheel.position.copy(_hd).addScaledVector(_up, 0.2);
+    S.wheel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), _up);
+    w.spin.rotation.z = w.turn;
+  }
+}
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  floorMat.uniforms.uTime.value += dt;
-  dust.rotation.y += dt * 0.01;
-  const dp = dust.geometry.attributes.position.array;
-  for (let i = 1; i < dp.length; i += 3) { dp[i] += dt * 0.06; if (dp[i] > 6) dp[i] = 0; }
-  dust.geometry.attributes.position.needsUpdate = true;
-  if (S.round && S.data) {
+  S.time += dt;
+  // slow motion after a heavy hit: time crawls, then snaps back
+  S.slow = Math.max(0, S.slow - dt);
+  const targetRate = S.slow > 0 ? 0.16 : 1;
+  S.rate += (targetRate - S.rate) * Math.min(1, dt * (S.slow > 0 ? 30 : 7));
+  S.punch = Math.max(0, S.punch - dt * 2.2);
+  const play = S.speed * S.rate;
+  stage.update(dt, S.playing ? S.rate : 0.3);
+  grade.uniforms.uTime.value = S.time;
+  grade.uniforms.uPunch.value = S.punch;
+  if (S.round && S.stream && S.bodies.length) {
     if (S.playing) {
-      S.frame += dt * S.round.fps * S.speed;
-      if (S.frame >= S.round.n_frames - 1) { S.frame = S.round.n_frames - 1; S.playing = false; if (S.awaitingEnd) { S.awaitingEnd = false; roundOver(); } }
+      S.frame += dt * S.round.fps * play;
+      if (S.frame >= S.round.n_frames - 1) {
+        if (S.lab) seek(0);
+        else { S.frame = S.round.n_frames - 1; S.playing = false; if (S.awaitingEnd) { S.awaitingEnd = false; roundOver(); } }
+      }
       events();
     }
-    S.rigs.forEach((r, k) => r.update(poseAt(k, S.frame), dt));
-    S.trails.forEach((t, k) => t.update(poseAt(k, S.frame), S.playing ? S.speed : 0));
+    pose();
+    S.bodies.forEach((b, k) => {
+      b.tick(dt, S.time, S.playing, play);
+      TIPS.forEach(([bone, pt], i) => b.landmark(bone, pt, _tips[i]));
+      b.bone("l_toes", _tips[2]); b.bone("r_toes", _tips[3]);
+      S.trails[k].update(_tips, [0.035, 0.035, 0.04, 0.04], { fps: 1 / Math.max(dt, 1e-3), play }, S.playing);
+    });
+    if (S.wheel) { const w = S.wheel.userData; w.turn += (w.target - w.turn) * Math.min(1, dt * 4); }
+    S.debug?.update(S.frame);
     hud();
     drawTimeline();
   }
   stepFx(dt);
   updateCamera(dt);
-  if (!S.cinematic) controls.update();
+  if (!S.cinematic && !manualCam) controls.update();
   composer.render();
   requestAnimationFrame(loop);
 }
@@ -602,6 +536,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Space") { e.preventDefault(); $("play").click(); }
   if (e.code === "ArrowRight") seek(S.frame + 1);
   if (e.code === "ArrowLeft") seek(S.frame - 1);
+  if (e.code === "KeyK") toggleDebug();
 });
 
 // ====================================================================== server flow
@@ -660,7 +595,7 @@ async function beginFight() {
   }
 }
 async function playRound(p) {
-  setRound(p);
+  await setRound(p);
   S.playing = false;
   await banner(`ROUND ${p.round}`, p.round === 1 ? "MAHORAGA HAS NEVER SEEN THIS STYLE" : `MAHORAGA · LEVEL ${p.plan.skill.level}`, 1900);
   await banner("FIGHT", "", 900);
@@ -691,7 +626,7 @@ async function adaptScreen(k) {
   after.counters.forEach((c) => plan.push(`<div class="it">IF <b>${esc(pretty(c.trigger))}</b> (${c.when}) → ${c.response.map((r) => esc(pretty(r))).join(" › ")}<small>${esc(c.why)}</small></div>`));
   plan.push(`<div class="it">Range ${after.range[0]} m · aggression ${after.aggression} · reaction ${m.skill.react_frames} frames · defence up to ${Math.round(m.skill.defence_cap * 100)}%<small>imagined sparring: ${m.evolution.baseline >= 0 ? "+" : ""}${m.evolution.baseline} → ${m.evolution.best >= 0 ? "+" : ""}${m.evolution.best} net damage vs his believed opponent</small></div>`);
   $("aPlan").innerHTML = plan.map((h, i) => h.replace('class="it', `style="animation-delay:${(i + 3) * 120}ms" class="it`)).join("");
-  S.rigs[0]?.turnWheel(2);
+  if (S.wheel) S.wheel.userData.target += Math.PI / 2;
   const nextP = await packet(2 * k, upd);
   upd({ stage: "ready" });
   $("aStage").textContent = "ADAPTATION COMPLETE";
@@ -718,7 +653,7 @@ function summary() {
   g.font = "12px Bahnschrift, sans-serif"; g.textAlign = "center";
   nets.forEach((v, i) => {
     const x = (i + 0.5) * (W / nets.length), bh = (v / m) * (H / 2 - 22);
-    g.fillStyle = v >= 0 ? "#7df9ff" : S.opp.color; g.shadowColor = g.fillStyle; g.shadowBlur = 12;
+    g.fillStyle = v >= 0 ? MAHORAGA : S.opp.color; g.shadowColor = g.fillStyle; g.shadowBlur = 12;
     g.fillRect(x - 26, H / 2 - Math.max(bh, 0), 52, Math.abs(bh)); g.shadowBlur = 0;
     g.fillStyle = "#d9e7f2"; g.fillText(`R${i + 1}  ${v >= 0 ? "+" : ""}${v.toFixed(0)}`, x, v >= 0 ? H / 2 - bh - 6 : H / 2 - bh + 16);
   });
@@ -730,13 +665,67 @@ function summary() {
     ...learned.map((n) => `<div class="it opening"><span class="tag new">${n.how.toUpperCase()}</span> <b>${esc(pretty(n.name))}</b><small>${esc(n.why)}</small></div>`),
   ].join("");
 }
-$("again").onclick = () => { $("summary").hidden = true; $("start").hidden = false; $("go").disabled = !S.opp; $("hud").hidden = $("mind").hidden = $("transport").hidden = true; };
+$("again").onclick = () => { $("summary").hidden = true; $("start").hidden = false; $("go").disabled = !S.opp; $("hud").hidden = $("mind").hidden = $("transport").hidden = true; setViewShift(0); };
 $("replay").onclick = () => { $("summary").hidden = true; seek(0); S.playing = true; };
 $("go").onclick = beginFight;
+
+// ====================================================================== move lab and test hooks
+// /arena?lab=jab,cross&fighter=kade&opponent=sombat plays a scripted sequence on a loop.
+async function startLab() {
+  $("start").hidden = true;
+  const q = new URLSearchParams({ fighter: QUERY.get("fighter") || "mahoraga", moves: LAB, opponent: QUERY.get("opponent") || "kade", level: QUERY.get("level") || "1" });
+  if (QUERY.get("distance")) q.set("distance", QUERY.get("distance"));
+  const p = await api(`/api/arena/lab?${q}`);
+  S.lab = true;
+  S.opp = p.fighters[1];
+  await setRound(p);
+  $("transport").hidden = false;
+  if (QUERY.get("solo")) { const o = S.bodies[1]; [o.mesh, ...o.extras.map((e) => e.root)].forEach((m) => (m.visible = false)); o.ghosts.length = 0; S.trails[1].dispose(); S.solo = true; }
+  S.playing = true; $("play").textContent = "❚❚";
+}
+// /arena?preview=kade&seed=1 plays round 1 of a matchup on a loop, HUD and all, with no learning.
+async function startPreview() {
+  $("start").hidden = true;
+  $("loading").hidden = false; $("loadTxt").textContent = "SIMULATING ROUND 1…";
+  const p = await api(`/api/arena/preview?opponent=${encodeURIComponent(PREVIEW)}&seed=${+(QUERY.get("seed") || 1)}`);
+  $("loading").hidden = true;
+  S.lab = true;
+  S.opp = p.fighters[1];
+  S.nRounds = p.n_rounds;
+  await setRound(p);
+  S.awaitingEnd = false;
+  S.playing = true; $("play").textContent = "❚❚";
+}
+window.__arena = {
+  ready: () => !!(S.round && S.bodies.length),
+  seekPause(f) { seek(f); S.playing = false; },
+  play(on = true) { S.playing = on; },
+  info: () => ({ frame: S.frame, n: S.round?.n_frames, labels: S.round?.labels, error: S.round?.rig?.error_cm, hits: (S.round?.hits || []).map((h) => [h.t, h.attacker, h.tech, h.outcome]) }),
+  // fixed camera for captures: position and target in metres; pass nothing to release it
+  cam(pos, target) {
+    manualCam = !!pos;
+    if (!pos) return;
+    camera.position.set(...pos); camera.lookAt(new THREE.Vector3(...target));
+  },
+  // camera relative to a fighter's pelvis: azimuth (deg, 0 = from his front), elevation, distance
+  camOn(k, az, el, dist, height = 1.0) {
+    const b = S.bodies[k], p = b.bone("pelvis", new THREE.Vector3());
+    const f = b.direction("pelvis", [1, 0, 0], new THREE.Vector3());
+    const yaw = Math.atan2(f.z, f.x) + (az * Math.PI) / 180, e = (el * Math.PI) / 180;
+    manualCam = true;
+    camera.position.set(p.x + Math.cos(yaw) * Math.cos(e) * dist, height + Math.sin(e) * dist, p.z + Math.sin(yaw) * Math.cos(e) * dist);
+    camera.lookAt(new THREE.Vector3(p.x, height, p.z));
+    return { pos: camera.position.toArray(), target: [p.x, height, p.z] };
+  },
+  hud(show) { for (const id of ["hud", "mind", "transport"]) $(id).style.visibility = show ? "" : "hidden"; setViewShift(show ? 190 : 0); },
+  debug: toggleDebug,
+};
 
 // ====================================================================== start screen
 (async () => {
   try {
+    if (LAB) return await startLab();
+    if (PREVIEW) return await startPreview();
     const { fighters } = await api("/api/arena/fighters");
     S.fighters = fighters;
     $("cards").innerHTML = fighters.filter((f) => f.id !== "mahoraga").map((f) => `

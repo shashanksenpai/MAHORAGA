@@ -227,6 +227,53 @@ def create_app() -> FastAPI:
                             moves=moves, tempo=s.tempo, range=s.range[0]))  # fmt: skip
         return {"fighters": out}
 
+    @app.get("/api/arena/body/topology")
+    def arena_topology() -> Response:
+        """Triangles, skin weights and rig shared by every fighter's mesh (binary)."""
+        from fightkit.arena.bodymesh import topology_payload
+
+        return Response(guarded(topology_payload), media_type="application/octet-stream")
+
+    @app.get("/api/arena/body/{fighter_id}")
+    def arena_body(fighter_id: str) -> Response:
+        """One fighter's fitted mesh, bind joints and landmarks (binary)."""
+        from fightkit.arena.bodymesh import body_payload
+        from fightkit.arena.fighters import load_fighters
+        from fightkit.arena.looks import fitted, look_of
+
+        specs = load_fighters()
+        if fighter_id not in specs:
+            raise HTTPException(404, "unknown fighter")
+        fb = guarded(fitted, fighter_id, specs[fighter_id].make_body())
+        return Response(
+            body_payload(fb, look_of(fighter_id).get("attire")),
+            media_type="application/octet-stream",
+        )
+
+    @app.get("/api/arena/lab")
+    def arena_lab(
+        fighter: str = "mahoraga", moves: str = "jab,cross", opponent: str = "kade",
+        level: int = 1, distance: float | None = None,
+    ) -> JSONResponse:  # fmt: skip
+        """A scripted move sequence for the viewer's move lab (``/arena?lab=...``)."""
+        from fightkit.arena.looks import lab_packet
+
+        names = [m for m in moves.split(",") if m]
+        try:
+            return JSONResponse(
+                clean(lab_packet(fighter, names, opponent, level=level, distance=distance))
+            )
+        except KeyError as e:
+            raise HTTPException(400, f"unknown fighter or move: {e}") from e
+
+    @app.get("/api/arena/preview")
+    def arena_preview(opponent: str = "kade", seed: int = 1) -> JSONResponse:
+        """Round 1 of a matchup on its own (``/arena?preview=kade``): nothing is learned after."""
+        from fightkit.arena.session import Session
+
+        sess = guarded(Session, opponent, 2, seed, eyes="oracle")  # no learning: no recognizer
+        return JSONResponse(clean(sess.preview()))
+
     @app.post("/api/arena/start")
     def arena_start(req: ArenaReq) -> dict[str, str]:
         from fightkit.arena.session import Session

@@ -5,6 +5,7 @@
 /runs/
 /outputs/
 *.npz
+!fightkit/arena/assets/*.npz
 *.pt
 *.pth
 *.ckpt

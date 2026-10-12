@@ -1,0 +1,68 @@
+{
+ "seed": 1,
+ "frames": 1350,
+ "per_opponent": {
+  "kade": {
+   "contacts": 37,
+   "tip_cm_median": 0.38,
+   "tip_cm_max": 7.69,
+   "head_cm_max": 1.61,
+   "turn_deg_p999": 54.0,
+   "snaps_over_120deg": 11,
+   "solve_seconds": 0.21
+  },
+  "sombat": {
+   "contacts": 30,
+   "tip_cm_median": 0.26,
+   "tip_cm_max": 0.78,
+   "head_cm_max": 1.21,
+   "turn_deg_p999": 63.7,
+   "snaps_over_120deg": 11,
+   "solve_seconds": 0.15
+  },
+  "hanji": {
+   "contacts": 22,
+   "tip_cm_median": 0.01,
+   "tip_cm_max": 0.51,
+   "head_cm_max": 1.64,
+   "turn_deg_p999": 66.7,
+   "snaps_over_120deg": 2,
+   "solve_seconds": 0.15
+  },
+  "kurosawa": {
+   "contacts": 20,
+   "tip_cm_median": 0.35,
+   "tip_cm_max": 0.35,
+   "head_cm_max": 1.1,
+   "turn_deg_p999": 45.2,
+   "snaps_over_120deg": 4,
+   "solve_seconds": 0.15
+  },
+  "vandal": {
+   "contacts": 32,
+   "tip_cm_median": 0.59,
+   "tip_cm_max": 11.02,
+   "head_cm_max": 1.6,
+   "turn_deg_p999": 66.7,
+   "snaps_over_120deg": 8,
+   "solve_seconds": 0.15
+  }
+ },
+ "summary": {
+  "rounds": 5,
+  "contacts": 141,
+  "tip_cm_median": 0.29,
+  "tip_cm_p95": 0.59,
+  "tip_cm_max": 11.02,
+  "tip_cm_max_by_kind": {
+   "foot": 0.51,
+   "hand": 11.02
+  },
+  "head_cm_median": 0.61,
+  "head_cm_max": 1.64,
+  "turn_deg_p999": 60.8,
+  "snaps_over_120deg": 36,
+  "bone_frames": 466560,
+  "solve_seconds_per_round": 0.16
+ }
+}

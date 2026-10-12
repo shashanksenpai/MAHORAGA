@@ -1,0 +1,60 @@
+# How each arena fighter looks and carries himself. Visual only: the engine, the recognizer and the
+# learner never read this file (fightkit/arena/looks.py, bodymesh.py, perform.py do).
+#
+# shape: physique sliders, 0.5 average .. 1 extreme: muscle, weight, ideal (heroic proportions),
+#        ethnic [caucasian, asian, african] mix, girth (limb and trunk thickness factor).
+#        Omitted values come from the fighter's `build` in arena_fighters.yaml.
+# wear:  how far (m) the clothing shells stand off the skin: legwear (0.006; more is looser cloth),
+#        glove (0.010; a boxing glove is thick, a wrap thin).
+# attire: what the shader draws. hem: where the legwear ends, 0 ankle .. 1 waistband (0.42 knee,
+#        0.60 mid thigh, 0.72 short shorts; omit for none); cloth / trim / belt / glove: colours
+#        (belt and glove omitted = not worn); rain: strength of the code streams on the skin.
+# style: stance carriage (perform.Style), blended out whenever the fighter strikes, defends or has a
+#        strike coming: crouch (m), hunch / chin / square / hip_tilt (rad), sway (rad), lead_hand /
+#        rear_hand guard offsets [forward, up, out] (m), elbows (+ flared), heel / lead_heel (rad, heel
+#        off the floor), grip (1 fist .. 0 open hand), palm (rad: 0 palms face each other, 1.5 palms
+#        down), shoulder_lift (m), eyes (0..1 head tracking).
+# style_peak: where the style ends up by level 4 (Mahoraga's stance matures as he learns).
+version: 1
+looks:
+  mahoraga:
+    shape: {muscle: 0.86, weight: 0.5, ideal: 0.7}
+    wear: {legwear: 0.012}
+    attire: {hem: 0.05, cloth: "#dfeef2", trim: "#7df9ff", belt: "#12505f"}
+    style: {crouch: -0.01, hunch: -0.03, chin: -0.06, square: 0.20, lead_hand: [0.0, -0.13, 0.08],
+            rear_hand: [0.0, -0.15, 0.06], elbows: 0.7, grip: 0.9, palm: 0.6, eyes: 0.9}
+    style_peak: {crouch: 0.05, hunch: 0.12, chin: 0.20, square: 0.05, lead_hand: [0.02, 0.04, 0.0],
+                 rear_hand: [-0.06, 0.05, 0.0], elbows: -0.2, heel: 0.20, lead_heel: 0.08, grip: 1.0,
+                 palm: 0.2, sway: 0.02, eyes: 1.0}
+  kade:
+    shape: {ideal: 0.7}
+    wear: {legwear: 0.013, glove: 0.017}
+    attire: {hem: 0.53, cloth: "#1d2f66", trim: "#f4f4f4", glove: "#ff3b1f"}
+    style: {crouch: 0.045, hunch: 0.16, chin: 0.22, lead_hand: [-0.06, -0.03, 0.0],
+            rear_hand: [-0.10, -0.01, 0.02], elbows: -0.5, heel: 0.22, lead_heel: 0.05, palm: 0.1,
+            shoulder_lift: 0.02, sway: 0.03}
+  sombat:
+    shape: {ethnic: [0.15, 0.85, 0.0]}
+    wear: {legwear: 0.012, glove: 0.004}
+    attire: {hem: 0.66, cloth: "#7a0f1d", trim: "#ffd36b", glove: "#efe6cf"}
+    style: {hunch: 0.02, chin: 0.10, square: 0.28, hip_tilt: 0.05, lead_hand: [0.10, 0.01, 0.03],
+            rear_hand: [0.02, 0.02, 0.0], elbows: 0.6, heel: 0.05, lead_heel: 0.30, grip: 0.55,
+            palm: 1.1, sway: 0.02}
+  hanji:
+    shape: {ethnic: [0.1, 0.9, 0.0]}
+    wear: {legwear: 0.014}
+    attire: {hem: 0.04, cloth: "#eef2fb", trim: "#3d8bff", belt: "#1a2c6b"}
+    style: {crouch: 0.02, chin: 0.05, square: -0.30, lead_hand: [-0.02, -0.22, 0.06],
+            rear_hand: [-0.08, -0.10, 0.02], heel: 0.25, lead_heel: 0.20, grip: 0.8, palm: 0.4}
+  kurosawa:
+    shape: {ethnic: [0.1, 0.9, 0.0]}
+    wear: {legwear: 0.014}
+    attire: {hem: 0.04, cloth: "#2b3350", trim: "#e8e8e8", belt: "#d0162a"}
+    style: {crouch: 0.06, hunch: -0.04, chin: 0.05, square: -0.15, lead_hand: [0.12, -0.06, 0.02],
+            rear_hand: [-0.18, -0.22, 0.04], elbows: -0.3, grip: 0.35, palm: 0.2}
+  vandal:
+    shape: {ethnic: [0.9, 0.0, 0.1], ideal: 0.8}
+    wear: {legwear: 0.012, glove: 0.007}
+    attire: {hem: 0.58, cloth: "#3a1d5c", trim: "#e3b0ff", glove: "#4a2a78"}
+    style: {crouch: 0.07, hunch: 0.20, chin: 0.18, square: 0.12, lead_hand: [0.04, -0.08, 0.06],
+            rear_hand: [-0.06, 0.0, 0.03], elbows: 0.4, heel: 0.12, grip: 0.85, palm: 0.5, sway: 0.03}
