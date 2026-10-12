@@ -700,7 +700,7 @@ window.__arena = {
   ready: () => !!(S.round && S.bodies.length),
   seekPause(f) { seek(f); S.playing = false; },
   play(on = true) { S.playing = on; },
-  info: () => ({ frame: S.frame, n: S.round?.n_frames, labels: S.round?.labels, error: S.round?.rig?.error_cm, hits: (S.round?.hits || []).map((h) => [h.t, h.attacker, h.tech, h.outcome]) }),
+  info: () => ({ frame: S.frame, n: S.round?.n_frames, labels: S.round?.labels, error: S.round?.rig?.error_cm, hits: (S.round?.hits || []).map((h) => [h.t, h.attacker, h.tech, h.outcome]), gl: { ...renderer.info.memory, programs: renderer.info.programs?.length, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fx: fx.length } }),
   // fixed camera for captures: position and target in metres; pass nothing to release it
   cam(pos, target) {
     manualCam = !!pos;
@@ -719,6 +719,8 @@ window.__arena = {
   },
   hud(show) { for (const id of ["hud", "mind", "transport"]) $(id).style.visibility = show ? "" : "hidden"; setViewShift(show ? 190 : 0); },
   debug: toggleDebug,
+  // replay the loaded round as if it were the next one at a given level (exercises the round switch)
+  reround: (level) => setRound({ ...S.round, round: (S.round.round || 1) + 1, plan: { ...S.round.plan, skill: { ...S.round.plan.skill, level } } }).then(() => true),
 };
 
 // ====================================================================== start screen
