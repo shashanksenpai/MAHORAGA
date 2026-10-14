@@ -47,6 +47,12 @@ _TWIST = (0.03, 0.12, 0.30, 0.65, 1.0)
 ARM_REACH, LEG_REACH = 0.985, 0.995
 HIP_OUT, HIP_IN = 1.0, 0.7  # how far (rad) a thigh turns out and in about its own axis
 LEG_FOLD = 0.30  # closest the ankle comes to the hip, as a fraction of the leg's length
+ARM_FOLD = 0.31  # closest the wrist comes to the shoulder, as a fraction of the arm's length
+# half-sizes (m) of the ribcage in the chest's frame (deep, tall, wide), with room for a forearm
+RIBS = np.array([0.14, 0.26, 0.19])
+# where a hand is tucked when the engine buries it: from its own shoulder, in the chest's frame
+# (forward, up, toward the other shoulder), metres on the reference body
+TUCK = np.array([0.19, 0.03, 0.09])
 WRIST_BEND = 1.05  # how far (rad) a wrist bends
 AIR_POINT = 0.35  # how far (rad) a relaxed foot points its toes when it is off the floor
 # the engine's guard: wrist from its own shoulder in the heading frame (core.channels rest values)
@@ -172,16 +178,78 @@ def _box(x: np.ndarray, width: int) -> np.ndarray:
     return (c[width:] - c[:-width])[: len(x)] / width
 
 
+TWIST_OVER = 0.6  # rad past half a circle that a limb's turn about itself is followed through time
+# how far (rad) an upper arm turns about itself from the shoulder's twist-free pose: outward, inward
+# (round 1 against all five pros stays within -105 .. 90 degrees outside the folded-arm fault)
+ARM_TWIST = (-2.0, 1.75)
+# elbow swings tried when an arm is bent the wrong way, smallest first (rad)
+_SWIVELS = np.radians([s * a for a in range(15, 181, 15) for s in (1, -1)])
+
+
+def twist_angle(swing: np.ndarray, full: np.ndarray, axis: np.ndarray) -> np.ndarray:
+    """Turn (rad, in [-pi, pi]) about ``axis`` that separates ``swing`` from ``full``."""
+    rel = q_mul(full, q_conj(swing))
+    rel = np.where(rel[..., 3:] < 0, -rel, rel)  # q and -q are one rotation: take the short turn
+    return 2.0 * np.arctan2((rel[..., :3] * axis).sum(-1), rel[..., 3])
+
+
 def _part_twist(swing: np.ndarray, full: np.ndarray, axis: np.ndarray, share: float) -> np.ndarray:
     """``swing`` plus ``share`` of the turn about ``axis`` that separates it from ``full``.
 
-    The turn is followed through time (unwrapped), so a limb rotated past half a circle from its
-    twist-free pose does not snap round the other way.
+    The turn is the short way round. It is followed through time only a little past half a circle
+    (``TWIST_OVER``), so that a limb whose turn hovers there does not flick from one side to the
+    other, and is never accumulated beyond that: unwrapping it without a limit leaves a whole turn
+    behind whenever a limb goes out one way and comes home another, and a share of a whole turn
+    puts the twist bone half a circle from both neighbours, which collapses the skin between them
+    to a thread for as long as the fighter then stands still.
     """
-    rel = q_mul(full, q_conj(swing))
-    rel = np.where(rel[..., 3:] < 0, -rel, rel)  # q and -q are one rotation: take the short turn
-    ang = 2.0 * np.arctan2((rel[..., :3] * axis).sum(-1), rel[..., 3])
-    return q_mul(q_axis(axis, share * np.unwrap(ang, axis=0)), swing)
+    ang = twist_angle(swing, full, axis)
+    out = np.empty_like(ang)
+    prev = float(ang[0])
+    for t, a in enumerate(ang):
+        near = float(a) + 2.0 * np.pi * np.round((prev - float(a)) / (2.0 * np.pi))
+        prev = out[t] = near if abs(near) <= np.pi + TWIST_OVER else float(a)
+    return q_mul(q_axis(axis, share * out), swing)
+
+
+def _arm_twist(S, wrist, pole, l1, l2, q_sh, bind_up, qb_up) -> np.ndarray:
+    """Turn (rad) of the upper arm about itself, from the shoulder's twist-free pose, for the arm
+    that reaches ``wrist`` from ``S`` with its elbow toward ``pole``."""
+    elbow, wr, _ = two_bone_ik(S, wrist, l1, l2, pole, 0.999)
+    u = _unit(wr - S)
+    d_up = _unit(elbow - S)
+    q_up = q_mul(_frame(d_up, np.cross(_reject(elbow - S, u), u)), q_conj(qb_up))
+    swing = q_mul(q_arc(q_rot(q_sh, bind_up), d_up), q_sh)
+    return twist_angle(swing, q_up, d_up)
+
+
+def _natural_swivel(S, wrist, pole, l1, l2, q_sh, bind_up, qb_up, sgn: float) -> np.ndarray:
+    """How far (rad, per frame) to swing the elbow round the shoulder-wrist line so that the upper
+    arm's own turn is one a shoulder can make; 0 wherever it already is.
+
+    The engine aims an elbow in the stance's frame, not the chest's, so when the trunk turns
+    through a punch a tightly folded arm can end up bent the way no elbow bends (fist at the
+    armpit, elbow in front). The smallest swing that brings the turn back inside ``ARM_TWIST`` is
+    taken, and eased over a few frames.
+    """
+    lo, hi = ARM_TWIST
+    u = _unit(wrist - S)
+    p0 = _unit(_reject(pole, u))
+
+    def excess(phi: float) -> np.ndarray:
+        th = sgn * _arm_twist(S, wrist, q_rot(q_axis(u, phi), p0), l1, l2, q_sh, bind_up, qb_up)
+        return np.maximum(th - hi, 0.0) + np.maximum(lo - th, 0.0)
+
+    best, cost = np.zeros(len(S)), excess(0.0)
+    if not (cost > 0).any():
+        return best
+    cost = np.where(cost > 0, 10.0 + cost, 0.0)  # any allowed pose beats every disallowed one
+    for phi in _SWIVELS:
+        over = excess(float(phi))
+        c = np.where(over > 0, 10.0 + over, abs(float(phi)))
+        better = c < cost - 1e-9
+        best, cost = np.where(better, phi, best), np.where(better, c, cost)
+    return _box(_box(best, 5), 3)
 
 
 def _turn_toward(a: np.ndarray, b: np.ndarray, axis: np.ndarray, w: np.ndarray) -> np.ndarray:
@@ -450,6 +518,11 @@ def perform(
     grip = np.ones((T, 2))
     err_wrist = 0.0
     right = q_rot(q_pg, Z)
+    # middle of the ribcage: below the midpoint of the two shoulder joints at rest
+    ribs = pos["chest"] + q_rot(
+        q_chest,
+        0.5 * sum(off(f"{sd}_upperarm1", "chest") for sd in sides) - np.array([0.0, 0.15, 0.0]) * s,
+    )
     for k, sd in enumerate(sides):
         sgn = -1.0 if sd == "l" else 1.0
         Sb, Eb, Wb = H[idx[f"{sd}_upperarm1"]], H[idx[f"{sd}_forearm1"]], H[idx[f"{sd}_hand"]]
@@ -480,6 +553,28 @@ def perform(
         c_arm = off(f"{sd}_upperarm1", f"{sd}_shoulder")
         q_clav, q_sh = q_chest, q_chest
         S = p_clav + q_rot(q_chest, c_sh + c_arm)
+        if detail:
+            # The engine places a hand in the stance's frame from a shoulder that sits higher than
+            # a real one. When the trunk turns through a punch, the other hand can end up inside
+            # the ribcage or closer to its shoulder than an elbow folds. A hand headed there is
+            # carried to a tucked guard by the chin instead (it moves with the chest), eased in and
+            # out over a few frames; a fist that is winding up or striking is left alone.
+            arm = l1 + l2
+            loc = q_rot(q_conj(q_chest), wrist - ribs) / (RIBS * s)
+            deep = _smooth((1.15 - np.linalg.norm(loc, axis=-1)) / 0.35)
+            gap = np.linalg.norm(wrist - S, axis=-1)
+            near = _smooth((1.25 * ARM_FOLD * arm - gap) / (0.3 * ARM_FOLD * arm))
+            w_tuck = np.maximum(deep, near)
+            if f"{sd}_fist" in tips:
+                w_tuck = w_tuck * (
+                    1.0 - np.maximum(tips[f"{sd}_fist"], _box(tips[f"{sd}_fist"], 5))
+                )
+            tuck = S + q_rot(q_chest, TUCK * np.array([1.0, 1.0, -sgn]) * fb.body.arm_scale)
+            wrist = wrist + _box(w_tuck, 5)[:, None] * (tuck - wrist)
+            # and no arm folds shut: short of the limit the hand is moved out, like a folded foot
+            v = wrist - S
+            short = np.maximum(ARM_FOLD * arm - np.linalg.norm(v, axis=-1), 0.0)[:, None]
+            wrist = wrist + _unit(v + short * q_rot(q_chest, _unit(X - 0.5 * UP))) * short
         for _ in range(2 if detail else 0):
             reach = wrist - S
             dist = np.linalg.norm(reach, axis=-1, keepdims=True)
@@ -499,7 +594,28 @@ def perform(
             lift_s = q_arc(q_rot(q_clav, _unit(Eb - Sb)), up_dir)
             q_sh = q_mul(q_slerp(ident, lift_s, 0.28), q_clav)
             S = p_clav + q_rot(q_clav, c_sh) + q_rot(q_sh, c_arm)
-        elbow, wr, _ = two_bone_ik(S, wrist, l1, l2, _unit(pole), 0.999)
+        pole = _unit(pole)
+        if detail:
+            own = 1.0  # 0 while this elbow is itself the striking tip (it stays the engine's)
+            if f"{sd}_elbow" in tips:
+                own = 1.0 - np.maximum(tips[f"{sd}_elbow"], _box(tips[f"{sd}_elbow"], 5))
+            # a tightly folded arm says little about where its elbow points (the engine aims it in
+            # the stance's frame, which the trunk has turned away from): there the elbow hangs
+            # where a folded arm's does, below, behind and outside the shoulder
+            reach_u = _unit(wrist - S)
+            fold = 1.0 - _smooth((np.linalg.norm(wrist - S, axis=-1) / (l1 + l2) - 0.40) / 0.25)
+            hang = q_rot(q_chest, _unit(np.array([-0.45, -0.75, 0.5 * sgn])))
+            pole = _unit(_reject(pole, reach_u))
+            pole = _turn_toward(pole, _unit(_reject(hang, reach_u)), reach_u, _box(fold, 3) * own)
+            # and an elbow bends one way only: swing it round to where the shoulder can hold it
+            turn_e = _natural_swivel(S, wrist, pole, l1, l2, q_sh, _unit(Eb - Sb), qb_up, sgn)
+            pole = q_rot(q_axis(reach_u, turn_e * own), pole)
+            # the line from shoulder to wrist swings fast when the two are close, and the elbow
+            # with it: a folded arm's elbow is eased through time in the chest's own frame
+            loc_p = q_rot(q_conj(q_chest), pole)
+            ease = (np.maximum(fold, _box(fold, 5)) * own)[:, None]
+            pole = q_rot(q_chest, _unit(loc_p + ease * (_unit(_box(loc_p, 7)) - loc_p)))
+        elbow, wr, _ = two_bone_ik(S, wrist, l1, l2, pole, 0.999)
         if f"{sd}_elbow" in tips:
             # an elbow strike: the elbow itself goes to the engine's (the shoulder girdle gives the
             # little it takes), and the forearm keeps pointing at the engine's wrist
@@ -629,7 +745,15 @@ def perform(
         d_th, d_sn = _unit(knee - hip), _unit(an - knee)
         q_th = q_mul(_frame(d_th, n), q_conj(qb_th))
         q_sn = q_mul(_frame(d_sn, n), q_conj(qb_sn))
-        swing_t = q_mul(q_arc(q_rot(q_p, _unit(Kb - Hb)), d_th), q_p)
+        if detail:
+            # the hip's twist-free pose is the leg hanging in the plane the hips give it (``anat``):
+            # the knee's turn from there is held within the hip's range above, so the twist bone's
+            # share of it is too. (The shortest swing from the pelvis is ill-defined for a leg
+            # raised past level and winds up when a kick goes out one way and returns another.)
+            ref_n = np.cross(_unit(_reject(anat, u)), u)
+            swing_t = q_mul(_frame(d_th, ref_n), q_conj(qb_th))
+        else:
+            swing_t = q_mul(q_arc(q_rot(q_p, _unit(Kb - Hb)), d_th), q_p)
         q[:, idx[f"{sd}_thigh1"]] = _part_twist(swing_t, q_th, d_th, 0.5)
         q[:, idx[f"{sd}_thigh2"]] = q_th
         q[:, idx[f"{sd}_shin1"]] = q_sn

@@ -139,18 +139,22 @@ def hold_weights(events, hits, me: int, T: int, rival_events=()) -> np.ndarray:
 
 def joint_tip_weights(events, body: Body, ts, T: int) -> dict[str, np.ndarray]:
     """``perform``'s ``joint_tips``: for each elbow, knee and foot the fighter strikes with, 1 on
-    the frames in which that strike can land."""
+    the frames in which that strike can land; and for each fist he punches with, 1 from the start
+    of the punch to the end of the frames in which it can land (``l_fist`` / ``r_fist``)."""
     out: dict[str, np.ndarray] = {}
     for e in events:
         tech, ph = ts[e.tech], e.params.get("phases")
-        if tech.category not in ("elbow", "knee", "kick") or not ph:
+        if tech.category not in ("punch", "elbow", "knee", "kick") or tech.damage <= 0 or not ph:
             continue
         lead_side = "r" if body.southpaw else "l"
         side = lead_side if tech.limb.startswith("lead") else ("l" if lead_side == "r" else "r")
-        part = "foot" if tech.category == "kick" else tech.category
-        w = out.setdefault(f"{side}_{part}", np.zeros(T))
         s0 = e.start + int(ph[0])
-        w[s0 : min(s0 + int(ph[1]), e.start + e.dur)] = 1.0
+        s1 = min(s0 + int(ph[1]), e.start + e.dur)
+        if tech.category == "punch":
+            out.setdefault(f"{side}_fist", np.zeros(T))[e.start : s1] = 1.0
+            continue
+        part = "foot" if tech.category == "kick" else tech.category
+        out.setdefault(f"{side}_{part}", np.zeros(T))[s0:s1] = 1.0
     return out
 
 

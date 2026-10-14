@@ -27,6 +27,7 @@ from fightkit.arena.looks import (
     busy_weights,
     fitted,
     hold_weights,
+    joint_tip_weights,
     lab_packet,
     load_looks,
     style_of,
@@ -158,26 +159,46 @@ def test_performance_keeps_the_strike_where_the_engine_put_it(clip) -> None:
     joints, fb, events, T = clip
     hold = hold_weights(events, [], 0, T)
     busy = busy_weights(events, [], 0, T)
+    tips = joint_tip_weights(events, fb.body, load_techniques("arena_techniques.yaml"), T)
     before = joints.copy()
-    pf = P.perform(joints, fb, opponent=joints, style=style_of("sombat"), busy=busy, hold=hold)
+    pf = P.perform(
+        joints, fb, opponent=joints, style=style_of("sombat"), busy=busy, hold=hold, joint_tips=tips
+    )
     assert np.array_equal(joints, before)
     assert not np.isnan(pf.quat).any() and pf.error["wrist"] < 1e-6
     fk = _fk(fb, pf)
     live = hold > 0.5
+    hand_err = {
+        s: np.linalg.norm(fk[:, IX[f"{s}_hand"]] - joints[:, J[f"{s}_wrist"]], axis=-1)
+        for s in ("l", "r")
+    }
     for s in ("l", "r"):  # in the strike windows the striking ends are the engine's
-        err = np.linalg.norm(fk[:, IX[f"{s}_hand"]] - joints[:, J[f"{s}_wrist"]], axis=-1)
-        assert err[live].max() < 0.02, s
         # feet are held by the ball (the kicking tip; under a standing foot the heel may rise)
         foot = IX[f"{s}_foot"]
         ball = fk[:, foot] + P.q_rot(pf.quat[:, foot], fb.points[f"{s}_ball"] - fb.joints[foot])
         err = np.linalg.norm(ball - joints[:, J[f"{s}_foot"]], axis=-1)
         assert err[live].max() < 0.02, s
-    punching = np.zeros(T, bool)  # through a whole punch the fists never leave the engine's path
-    for e in events[:2]:
-        punching[e.start + 3 : e.start + e.dur - 3] = True
+    # Through a whole punch the striking fist never leaves the engine's path (sombat leads left).
+    # The other hand is the engine's too unless the engine buries it in the ribcage (it places
+    # hands in the stance's frame, and the trunk turns): then it is carried to a tucked guard,
+    # which it reaches and leaves without a jump.
+    for e, s in zip(events[:2], ("l", "r"), strict=True):
+        punch = slice(e.start + 3, e.start + e.dur - 3)
+        other = "r" if s == "l" else "l"
+        assert hand_err[s][punch].max() < 1e-6, e.tech
+        assert hand_err[other][punch].max() < 0.35, e.tech
+        rel = P.q_rot(
+            P.q_conj(pf.quat[:, IX["chest"]]), fk[:, IX[f"{other}_hand"]] - fk[:, IX["chest"]]
+        )
+        step = np.linalg.norm(np.diff(rel[e.start + 1 : e.start + e.dur], axis=0), axis=-1)
+        assert step.max() < 0.07, e.tech  # metres per frame, in the chest's frame
     for s in ("l", "r"):
-        err = np.linalg.norm(fk[:, IX[f"{s}_hand"]] - joints[:, J[f"{s}_wrist"]], axis=-1)
-        assert err[punching].max() < 1e-6
+        gap = np.linalg.norm(fk[:, IX[f"{s}_hand"]] - fk[:, IX[f"{s}_upperarm1"]], axis=-1)
+        arm = _dist(fb.joint(f"{s}_upperarm1"), fb.joint(f"{s}_forearm1")) + _dist(
+            fb.joint(f"{s}_forearm1"), fb.joint(f"{s}_hand")
+        )
+        # no arm folded shut (the limit is set before the collarbone moves the shoulder a little)
+        assert gap.min() > (P.ARM_FOLD - 0.03) * arm, s
     assert fk[..., 1].min() > -0.02  # nothing below the floor
     # no bone snaps round between frames (a flipped hinge or half-twist shows as ~180 degrees)
     turn = 2 * np.degrees(np.arccos(np.clip(np.abs((pf.quat[1:] * pf.quat[:-1]).sum(-1)), 0, 1)))
@@ -231,6 +252,41 @@ def test_solve_turns_with_the_fighter(clip) -> None:
     assert np.allclose(_fk(fb, b), P.q_rot(turn, _fk(fb, a)), atol=1e-6)
     for v in (P.X, P.UP, P.Z):
         assert np.allclose(P.q_rot(b.quat, v), P.q_rot(turn, P.q_rot(a.quat, v)), atol=1e-6)
+
+
+def test_a_whole_turn_is_never_left_in_a_twist_bone() -> None:
+    """The fault behind limbs that looked cut off: a turn followed through time without a limit
+    kept a whole turn when the limb came home, and the twist bone carried half of it."""
+    T = 60
+    axis = np.tile(P.UP, (T, 1))
+    swing = np.tile([0.0, 0.0, 0.0, 1.0], (T, 1))
+    # the limb turns a whole circle about itself and stops: its pose is the one it started in
+    ang = np.concatenate([np.linspace(0.0, 2 * np.pi, 40), np.full(T - 40, 2 * np.pi)])
+    full = P.q_axis(P.UP, ang)
+    part = P._part_twist(swing, full, axis, 0.5)
+    left = np.degrees(P.twist_angle(swing, part, axis))
+    assert np.abs(left[45:]).max() < 1e-6  # nothing is left behind
+    # ... and a turn that only hovers around half a circle does not flick from side to side
+    hover = P.q_axis(P.UP, np.pi + 0.3 * np.sin(np.arange(T) / 3.0))
+    part = P._part_twist(swing, hover, axis, 0.5)
+    turn = 2 * np.degrees(np.arccos(np.clip(np.abs((part[1:] * part[:-1]).sum(-1)), 0, 1)))
+    assert turn.max() < 10.0
+
+
+def test_limbs_stay_whole_through_a_round_of_kicks() -> None:
+    """One round against the taekwondo fighter (seed 1: his high kick at frame 315 used to leave
+    his thigh a thread for the next 300 frames). No limb segment is turned far enough against
+    itself to pinch, and the skin of the hips and shoulders keeps its area."""
+    from fightkit.arena.skincheck import _round, collapse, twist_strain
+
+    for fid, fb, pf in _round("hanji", 1, 700):
+        strain = twist_strain(pf, fb)
+        worst = max(strain, key=lambda k: strain[k].max())
+        assert strain[worst].max() < 120.0, (fid, worst)
+        col = collapse(fb, pf, step=6)
+        assert col["by_part"]["hip"] < 0.05, (fid, col["by_part"])
+        assert col["by_part"]["shoulder"] < 0.05, (fid, col["by_part"])
+        assert col["worst"] < 0.01, (fid, col["worst_frame"])
 
 
 # ----------------------------------------------------------------------------- looks and streams
