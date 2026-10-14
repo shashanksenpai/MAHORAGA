@@ -90,7 +90,18 @@ void main() {
   if (vWorld.y > 0.0) discard;
 #endif
   vec3 N = normalize(vN), V = normalize(vView);
-  float ndv = clamp(dot(N, V), 0.0, 1.0);
+  // Where the body folds hard (a hip flexed for a high kick) the skinned vertex normals of a
+  // surface we are looking at can point away from us. Taken as they are, every pixel there reads
+  // as a grazing edge and the rim glow paints it white, which looks like a tear in the cloth.
+  // A visible surface faces the viewer, so such a normal is turned back to the viewer's side.
+  float facing = dot(N, V);
+  if (facing < 0.0) N = normalize(N - 2.0 * facing * V);
+  // The flip cannot help where the blended normal lies almost flat to the view while the triangle
+  // itself faces us (the crease under the buttock of a raised leg). The triangle's own normal
+  // knows better: the rim may only be as strong as the real silhouette allows.
+  vec3 Ng = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  float ndvG = abs(dot(Ng, V));
+  float ndv = max(clamp(dot(N, V), 0.0, 1.0), ndvG * 0.8);
   float fres = pow(1.0 - ndv, 3.0);
 
 #ifdef GHOST

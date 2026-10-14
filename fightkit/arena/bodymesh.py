@@ -606,7 +606,9 @@ def _masks(tp: BodyTemplate) -> tuple[np.ndarray, np.ndarray]:
     # and shell triangles turn inside out). Skin above the waist reads 1, skin below the ankle 0.
     under = np.where(of("foot", "toes", "shin") > 0.5, 0.0, 1.0)
     leg = tp.shell == LEGWEAR
-    under[tp.shell_src[leg]] = tp.shell_v[leg]
+    # capped below 1, which means "above the waist": the skin just under the waistband is covered
+    # too, and at uint8 precision its own height would read as bare skin
+    under[tp.shell_src[leg]] = np.minimum(tp.shell_v[leg], 0.97)
     coord = np.stack([tp.shell_v, np.where(tp.shell > 0, 0.0, under)], 1)
     coord = np.round(255 * np.clip(coord, 0, 1))
     return masks.astype(np.uint8), coord.astype(np.uint8)
