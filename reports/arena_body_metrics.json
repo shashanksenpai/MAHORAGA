@@ -3,66 +3,67 @@
  "frames": 1350,
  "per_opponent": {
   "kade": {
-   "contacts": 37,
+   "contacts": 41,
    "tip_cm_median": 0.38,
-   "tip_cm_max": 7.69,
-   "head_cm_max": 1.61,
-   "turn_deg_p999": 54.0,
-   "snaps_over_120deg": 11,
-   "solve_seconds": 0.21
+   "tip_cm_max": 5.49,
+   "head_cm_max": 1.25,
+   "turn_deg_p999": 62.1,
+   "snaps_over_120deg": 9,
+   "solve_seconds": 0.46
   },
   "sombat": {
-   "contacts": 30,
+   "contacts": 25,
    "tip_cm_median": 0.26,
-   "tip_cm_max": 0.78,
-   "head_cm_max": 1.21,
-   "turn_deg_p999": 63.7,
-   "snaps_over_120deg": 11,
-   "solve_seconds": 0.15
+   "tip_cm_max": 0.42,
+   "head_cm_max": 1.24,
+   "turn_deg_p999": 51.4,
+   "snaps_over_120deg": 9,
+   "solve_seconds": 0.3
   },
   "hanji": {
-   "contacts": 22,
+   "contacts": 24,
    "tip_cm_median": 0.01,
-   "tip_cm_max": 0.51,
-   "head_cm_max": 1.64,
-   "turn_deg_p999": 66.7,
-   "snaps_over_120deg": 2,
-   "solve_seconds": 0.15
+   "tip_cm_max": 0.46,
+   "head_cm_max": 1.42,
+   "turn_deg_p999": 60.8,
+   "snaps_over_120deg": 1,
+   "solve_seconds": 0.32
   },
   "kurosawa": {
-   "contacts": 20,
-   "tip_cm_median": 0.35,
-   "tip_cm_max": 0.35,
-   "head_cm_max": 1.1,
-   "turn_deg_p999": 45.2,
-   "snaps_over_120deg": 4,
-   "solve_seconds": 0.15
+   "contacts": 39,
+   "tip_cm_median": 0.29,
+   "tip_cm_max": 5.9,
+   "head_cm_max": 1.0,
+   "turn_deg_p999": 68.4,
+   "snaps_over_120deg": 9,
+   "solve_seconds": 0.36
   },
   "vandal": {
-   "contacts": 32,
+   "contacts": 31,
    "tip_cm_median": 0.59,
-   "tip_cm_max": 11.02,
-   "head_cm_max": 1.6,
-   "turn_deg_p999": 66.7,
-   "snaps_over_120deg": 8,
-   "solve_seconds": 0.15
+   "tip_cm_max": 2.4,
+   "head_cm_max": 1.28,
+   "turn_deg_p999": 75.0,
+   "snaps_over_120deg": 15,
+   "solve_seconds": 0.38
   }
  },
  "summary": {
   "rounds": 5,
-  "contacts": 141,
+  "contacts": 160,
   "tip_cm_median": 0.29,
-  "tip_cm_p95": 0.59,
-  "tip_cm_max": 11.02,
+  "tip_cm_p95": 2.6,
+  "tip_cm_max": 5.9,
   "tip_cm_max_by_kind": {
-   "foot": 0.51,
-   "hand": 11.02
+   "elbow": 0.52,
+   "foot": 0.05,
+   "hand": 5.9
   },
-  "head_cm_median": 0.61,
-  "head_cm_max": 1.64,
-  "turn_deg_p999": 60.8,
-  "snaps_over_120deg": 36,
-  "bone_frames": 466560,
-  "solve_seconds_per_round": 0.16
+  "head_cm_median": 0.95,
+  "head_cm_max": 1.42,
+  "turn_deg_p999": 64.5,
+  "snaps_over_120deg": 43,
+  "bone_frames": 485640,
+  "solve_seconds_per_round": 0.36
  }
 }

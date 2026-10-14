@@ -1,0 +1,152 @@
+{
+ "vocabulary": {
+  "techniques": 64,
+  "valid": 64,
+  "invalid": [],
+  "by_kind": {
+   "stance": 2,
+   "footwork": 7,
+   "defence": 13,
+   "reaction": 3,
+   "strike": 38,
+   "feint": 1
+  },
+  "by_source": {
+   "authored": 38,
+   "mocap": 11,
+   "derived": 9,
+   "generated kick": 6
+  },
+  "executed_in_these_rounds": 58,
+  "never_executed": [
+   "duck",
+   "hook_kick",
+   "roll"
+  ]
+ },
+ "kick_leg_extension": {
+  "recorded": {
+   "front_kick": 0.359,
+   "low_kick": 0.646,
+   "mid_kick": 0.412,
+   "high_kick": 0.694,
+   "side_kick": 0.995
+  },
+  "generated": {
+   "lead_low_kick": 0.92,
+   "switch_kick": 0.917,
+   "lead_round_kick": 0.923,
+   "round_kick_high": 0.931,
+   "mae_geri": 0.958,
+   "calf_kick": 0.852
+  },
+  "other": {
+   "teep": 0.888,
+   "hook_kick": 0.572,
+   "spinning_back_kick": 0.509,
+   "axe_kick": 0.564,
+   "skip_side_kick": 0.995,
+   "spin_hook_kick": 0.883
+  }
+ },
+ "variety": {
+  "kade": {
+   "exchanges": 210,
+   "distinct_sequences": 35,
+   "not_in_his_list": 48,
+   "share_not_listed": 0.229,
+   "share_of_most_common": 0.124,
+   "listed_combos": 12
+  },
+  "sombat": {
+   "exchanges": 185,
+   "distinct_sequences": 29,
+   "not_in_his_list": 23,
+   "share_not_listed": 0.124,
+   "share_of_most_common": 0.157,
+   "listed_combos": 13
+  },
+  "hanji": {
+   "exchanges": 227,
+   "distinct_sequences": 25,
+   "not_in_his_list": 40,
+   "share_not_listed": 0.176,
+   "share_of_most_common": 0.238,
+   "listed_combos": 12
+  },
+  "kurosawa": {
+   "exchanges": 164,
+   "distinct_sequences": 19,
+   "not_in_his_list": 18,
+   "share_not_listed": 0.11,
+   "share_of_most_common": 0.152,
+   "listed_combos": 9
+  },
+  "vandal": {
+   "exchanges": 208,
+   "distinct_sequences": 54,
+   "not_in_his_list": 56,
+   "share_not_listed": 0.269,
+   "share_of_most_common": 0.091,
+   "listed_combos": 13
+  }
+ },
+ "rendered": {
+  "kade": {
+   "frames": 1350,
+   "bone_length_drift_m": 1.415760695344659e-07,
+   "wrong_way_joint_frames": 0,
+   "foot_skate_cm_s_median": 0.0,
+   "foot_skate_cm_s_p99": 0.0,
+   "limb_overlap_cm_max": 5.0,
+   "twist_over_120_frames": 0,
+   "skin_lost_max": 0.0034,
+   "bone_turns_over_120deg": 5
+  },
+  "sombat": {
+   "frames": 1350,
+   "bone_length_drift_m": 2.8770037904801704e-07,
+   "wrong_way_joint_frames": 10,
+   "foot_skate_cm_s_median": 0.0,
+   "foot_skate_cm_s_p99": 4.19,
+   "limb_overlap_cm_max": 7.3,
+   "twist_over_120_frames": 0,
+   "skin_lost_max": 0.0031,
+   "bone_turns_over_120deg": 9
+  },
+  "hanji": {
+   "frames": 1350,
+   "bone_length_drift_m": 1.3750197735973302e-07,
+   "wrong_way_joint_frames": 1,
+   "foot_skate_cm_s_median": 0.0,
+   "foot_skate_cm_s_p99": 50.42,
+   "limb_overlap_cm_max": 0.7,
+   "twist_over_120_frames": 0,
+   "skin_lost_max": 0.0029,
+   "bone_turns_over_120deg": 10
+  },
+  "kurosawa": {
+   "frames": 1350,
+   "bone_length_drift_m": 2.3538539908884992e-07,
+   "wrong_way_joint_frames": 1,
+   "foot_skate_cm_s_median": 0.0,
+   "foot_skate_cm_s_p99": 12.63,
+   "limb_overlap_cm_max": 0.5,
+   "twist_over_120_frames": 0,
+   "skin_lost_max": 0.0031,
+   "bone_turns_over_120deg": 10
+  },
+  "vandal": {
+   "frames": 1350,
+   "bone_length_drift_m": 2.2643604735694822e-07,
+   "wrong_way_joint_frames": 3,
+   "foot_skate_cm_s_median": 0.0,
+   "foot_skate_cm_s_p99": 0.0,
+   "limb_overlap_cm_max": 10.5,
+   "twist_over_120_frames": 0,
+   "skin_lost_max": 0.0044,
+   "bone_turns_over_120deg": 23
+  }
+ },
+ "rounds_per_style": 12
+}

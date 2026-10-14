@@ -1,0 +1,591 @@
+{
+ "rounds_per_style": 12,
+ "seeds": [
+  100,
+  101,
+  102,
+  103,
+  104,
+  105,
+  106,
+  107,
+  108,
+  109,
+  110,
+  111
+ ],
+ "measurements": [
+  "attacks_per_s",
+  "kick_share",
+  "punch_share",
+  "close_share",
+  "high_share",
+  "low_share",
+  "lead_limb_share",
+  "commit_mean",
+  "launch_distance",
+  "stance_distance",
+  "lateral_speed",
+  "in_out_speed",
+  "hop_share",
+  "retreats_per_s",
+  "defences_per_s",
+  "evade_share",
+  "block_share",
+  "check_share",
+  "feints_per_s",
+  "exchange_length",
+  "single_share",
+  "recovery_frames",
+  "guard_time"
+ ],
+ "by_style": {
+  "kade": {
+   "attacks_per_s": [
+    0.822,
+    0.046
+   ],
+   "kick_share": [
+    0.0,
+    0.0
+   ],
+   "punch_share": [
+    1.0,
+    0.0
+   ],
+   "close_share": [
+    0.0,
+    0.0
+   ],
+   "high_share": [
+    0.927,
+    0.018
+   ],
+   "low_share": [
+    0.0,
+    0.0
+   ],
+   "lead_limb_share": [
+    0.585,
+    0.017
+   ],
+   "commit_mean": [
+    0.115,
+    0.007
+   ],
+   "launch_distance": [
+    0.933,
+    0.023
+   ],
+   "stance_distance": [
+    0.973,
+    0.021
+   ],
+   "lateral_speed": [
+    0.1,
+    0.014
+   ],
+   "in_out_speed": [
+    0.124,
+    0.013
+   ],
+   "hop_share": [
+    0.118,
+    0.028
+   ],
+   "retreats_per_s": [
+    0.081,
+    0.018
+   ],
+   "defences_per_s": [
+    0.025,
+    0.011
+   ],
+   "evade_share": [
+    0.333,
+    0.251
+   ],
+   "block_share": [
+    0.333,
+    0.251
+   ],
+   "check_share": [
+    0.0,
+    0.0
+   ],
+   "feints_per_s": [
+    0.046,
+    0.013
+   ],
+   "exchange_length": [
+    2.181,
+    0.152
+   ],
+   "single_share": [
+    0.263,
+    0.072
+   ],
+   "recovery_frames": [
+    8.382,
+    0.546
+   ],
+   "guard_time": [
+    0.075,
+    0.014
+   ]
+  },
+  "sombat": {
+   "attacks_per_s": [
+    0.636,
+    0.035
+   ],
+   "kick_share": [
+    0.532,
+    0.035
+   ],
+   "punch_share": [
+    0.352,
+    0.03
+   ],
+   "close_share": [
+    0.116,
+    0.027
+   ],
+   "high_share": [
+    0.409,
+    0.05
+   ],
+   "low_share": [
+    0.261,
+    0.049
+   ],
+   "lead_limb_share": [
+    0.363,
+    0.036
+   ],
+   "commit_mean": [
+    0.241,
+    0.015
+   ],
+   "launch_distance": [
+    1.017,
+    0.036
+   ],
+   "stance_distance": [
+    1.051,
+    0.036
+   ],
+   "lateral_speed": [
+    0.037,
+    0.007
+   ],
+   "in_out_speed": [
+    0.077,
+    0.014
+   ],
+   "hop_share": [
+    0.0,
+    0.0
+   ],
+   "retreats_per_s": [
+    0.073,
+    0.025
+   ],
+   "defences_per_s": [
+    0.043,
+    0.013
+   ],
+   "evade_share": [
+    0.125,
+    0.176
+   ],
+   "block_share": [
+    0.424,
+    0.21
+   ],
+   "check_share": [
+    0.368,
+    0.218
+   ],
+   "feints_per_s": [
+    0.002,
+    0.004
+   ],
+   "exchange_length": [
+    1.797,
+    0.136
+   ],
+   "single_share": [
+    0.538,
+    0.058
+   ],
+   "recovery_frames": [
+    10.748,
+    0.656
+   ],
+   "guard_time": [
+    0.174,
+    0.027
+   ]
+  },
+  "hanji": {
+   "attacks_per_s": [
+    0.577,
+    0.021
+   ],
+   "kick_share": [
+    0.945,
+    0.017
+   ],
+   "punch_share": [
+    0.055,
+    0.017
+   ],
+   "close_share": [
+    0.0,
+    0.0
+   ],
+   "high_share": [
+    0.572,
+    0.064
+   ],
+   "low_share": [
+    0.0,
+    0.0
+   ],
+   "lead_limb_share": [
+    0.603,
+    0.052
+   ],
+   "commit_mean": [
+    0.455,
+    0.017
+   ],
+   "launch_distance": [
+    1.188,
+    0.021
+   ],
+   "stance_distance": [
+    1.183,
+    0.018
+   ],
+   "lateral_speed": [
+    0.094,
+    0.016
+   ],
+   "in_out_speed": [
+    0.166,
+    0.012
+   ],
+   "hop_share": [
+    0.565,
+    0.062
+   ],
+   "retreats_per_s": [
+    0.331,
+    0.035
+   ],
+   "defences_per_s": [
+    0.021,
+    0.009
+   ],
+   "evade_share": [
+    0.5,
+    0.295
+   ],
+   "block_share": [
+    0.25,
+    0.256
+   ],
+   "check_share": [
+    0.0,
+    0.0
+   ],
+   "feints_per_s": [
+    0.0,
+    0.0
+   ],
+   "exchange_length": [
+    1.57,
+    0.15
+   ],
+   "single_share": [
+    0.598,
+    0.068
+   ],
+   "recovery_frames": [
+    12.459,
+    0.394
+   ],
+   "guard_time": [
+    0.026,
+    0.008
+   ]
+  },
+  "kurosawa": {
+   "attacks_per_s": [
+    0.596,
+    0.03
+   ],
+   "kick_share": [
+    0.384,
+    0.05
+   ],
+   "punch_share": [
+    0.616,
+    0.05
+   ],
+   "close_share": [
+    0.0,
+    0.0
+   ],
+   "high_share": [
+    0.276,
+    0.038
+   ],
+   "low_share": [
+    0.0,
+    0.0
+   ],
+   "lead_limb_share": [
+    0.356,
+    0.04
+   ],
+   "commit_mean": [
+    0.322,
+    0.009
+   ],
+   "launch_distance": [
+    1.111,
+    0.025
+   ],
+   "stance_distance": [
+    1.084,
+    0.02
+   ],
+   "lateral_speed": [
+    0.026,
+    0.008
+   ],
+   "in_out_speed": [
+    0.276,
+    0.014
+   ],
+   "hop_share": [
+    0.654,
+    0.032
+   ],
+   "retreats_per_s": [
+    0.514,
+    0.022
+   ],
+   "defences_per_s": [
+    0.114,
+    0.021
+   ],
+   "evade_share": [
+    0.0,
+    0.0
+   ],
+   "block_share": [
+    1.0,
+    0.0
+   ],
+   "check_share": [
+    0.0,
+    0.0
+   ],
+   "feints_per_s": [
+    0.01,
+    0.007
+   ],
+   "exchange_length": [
+    1.532,
+    0.105
+   ],
+   "single_share": [
+    0.594,
+    0.073
+   ],
+   "recovery_frames": [
+    8.835,
+    0.544
+   ],
+   "guard_time": [
+    0.176,
+    0.016
+   ]
+  },
+  "vandal": {
+   "attacks_per_s": [
+    0.706,
+    0.048
+   ],
+   "kick_share": [
+    0.196,
+    0.036
+   ],
+   "punch_share": [
+    0.749,
+    0.039
+   ],
+   "close_share": [
+    0.055,
+    0.015
+   ],
+   "high_share": [
+    0.62,
+    0.048
+   ],
+   "low_share": [
+    0.148,
+    0.036
+   ],
+   "lead_limb_share": [
+    0.234,
+    0.028
+   ],
+   "commit_mean": [
+    0.228,
+    0.019
+   ],
+   "launch_distance": [
+    0.965,
+    0.021
+   ],
+   "stance_distance": [
+    0.984,
+    0.02
+   ],
+   "lateral_speed": [
+    0.109,
+    0.012
+   ],
+   "in_out_speed": [
+    0.071,
+    0.011
+   ],
+   "hop_share": [
+    0.0,
+    0.0
+   ],
+   "retreats_per_s": [
+    0.009,
+    0.009
+   ],
+   "defences_per_s": [
+    0.077,
+    0.027
+   ],
+   "evade_share": [
+    0.966,
+    0.049
+   ],
+   "block_share": [
+    0.022,
+    0.03
+   ],
+   "check_share": [
+    0.012,
+    0.023
+   ],
+   "feints_per_s": [
+    0.038,
+    0.017
+   ],
+   "exchange_length": [
+    1.679,
+    0.14
+   ],
+   "single_share": [
+    0.483,
+    0.081
+   ],
+   "recovery_frames": [
+    9.967,
+    0.656
+   ],
+   "guard_time": [
+    0.088,
+    0.019
+   ]
+  }
+ },
+ "told_apart": {
+  "accuracy": 1.0,
+  "chance": 0.2,
+  "rounds": 60,
+  "confusion": {
+   "kade": {
+    "kade": 12,
+    "sombat": 0,
+    "hanji": 0,
+    "kurosawa": 0,
+    "vandal": 0
+   },
+   "sombat": {
+    "kade": 0,
+    "sombat": 12,
+    "hanji": 0,
+    "kurosawa": 0,
+    "vandal": 0
+   },
+   "hanji": {
+    "kade": 0,
+    "sombat": 0,
+    "hanji": 12,
+    "kurosawa": 0,
+    "vandal": 0
+   },
+   "kurosawa": {
+    "kade": 0,
+    "sombat": 0,
+    "hanji": 0,
+    "kurosawa": 12,
+    "vandal": 0
+   },
+   "vandal": {
+    "kade": 0,
+    "sombat": 0,
+    "hanji": 0,
+    "kurosawa": 0,
+    "vandal": 12
+   }
+  },
+  "method": "each round assigned to the nearest style centroid of the other rounds, all measurements standardised"
+ },
+ "most_distinguishing": [
+  {
+   "measurement": "punch_share",
+   "between_over_within": 7.05
+  },
+  {
+   "measurement": "kick_share",
+   "between_over_within": 6.89
+  },
+  {
+   "measurement": "hop_share",
+   "between_over_within": 6.87
+  },
+  {
+   "measurement": "retreats_per_s",
+   "between_over_within": 5.2
+  },
+  {
+   "measurement": "commit_mean",
+   "between_over_within": 4.97
+  },
+  {
+   "measurement": "low_share",
+   "between_over_within": 3.66
+  },
+  {
+   "measurement": "in_out_speed",
+   "between_over_within": 3.39
+  },
+  {
+   "measurement": "close_share",
+   "between_over_within": 3.23
+  }
+ ]
+}

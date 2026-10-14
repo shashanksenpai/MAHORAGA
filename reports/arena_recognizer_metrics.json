@@ -1,0 +1,130 @@
+{
+ "checkpoint": "checkpoints\\arena_p2\\tcn_s0\\best.pt",
+ "techniques": 64,
+ "val": {
+  "clean_pose": {
+   "frame_macro_f1": 0.9026,
+   "frame_acc": 0.9267,
+   "latency_mean": 1.1
+  },
+  "clean_space": {
+   "frame_macro_f1": 0.9104,
+   "frame_acc": 0.9338,
+   "latency_mean": 0.97
+  },
+  "noisy_pose": {
+   "frame_macro_f1": 0.8769,
+   "frame_acc": 0.9013,
+   "latency_mean": 1.46
+  },
+  "noisy_space": {
+   "frame_macro_f1": 0.8886,
+   "frame_acc": 0.9132,
+   "latency_mean": 1.28
+  },
+  "family_clean_space": {
+   "frame_macro_f1": 0.9183,
+   "frame_acc": 0.9376
+  },
+  "weakest_techniques": [
+   [
+    "knee_straight",
+    0.585
+   ],
+   [
+    "step_knee",
+    0.639
+   ],
+   [
+    "spinning_back_kick",
+    0.742
+   ],
+   [
+    "slip",
+    0.762
+   ],
+   [
+    "long_guard",
+    0.786
+   ],
+   [
+    "hook_kick",
+    0.837
+   ],
+   [
+    "shin_check",
+    0.844
+   ],
+   [
+    "soto_uke",
+    0.857
+   ]
+  ],
+  "mean_f1_phase1_techniques": 0.9119,
+  "mean_f1_phase2_techniques": 0.9078,
+  "clips": 304
+ },
+ "test": {
+  "clean_pose": {
+   "frame_macro_f1": 0.8998,
+   "frame_acc": 0.9202,
+   "latency_mean": 1.12
+  },
+  "clean_space": {
+   "frame_macro_f1": 0.9079,
+   "frame_acc": 0.9279,
+   "latency_mean": 0.99
+  },
+  "noisy_pose": {
+   "frame_macro_f1": 0.8714,
+   "frame_acc": 0.8907,
+   "latency_mean": 1.51
+  },
+  "noisy_space": {
+   "frame_macro_f1": 0.8835,
+   "frame_acc": 0.9047,
+   "latency_mean": 1.29
+  },
+  "family_clean_space": {
+   "frame_macro_f1": 0.9127,
+   "frame_acc": 0.9307
+  },
+  "weakest_techniques": [
+   [
+    "knee_straight",
+    0.625
+   ],
+   [
+    "spinning_back_kick",
+    0.638
+   ],
+   [
+    "step_knee",
+    0.67
+   ],
+   [
+    "spin_hook_kick",
+    0.803
+   ],
+   [
+    "slip",
+    0.807
+   ],
+   [
+    "roll",
+    0.812
+   ],
+   [
+    "shin_check",
+    0.829
+   ],
+   [
+    "block_high",
+    0.838
+   ]
+  ],
+  "mean_f1_phase1_techniques": 0.909,
+  "mean_f1_phase2_techniques": 0.9061,
+  "clips": 304
+ }
+}

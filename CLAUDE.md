@@ -14,6 +14,47 @@ This repo is unrelated to the Aegis CLAUDE.md in the parent Downloads folder; ig
 - Local torch is the CPU wheel; GPU training happens on Colab. Installing a CUDA torch (over 500 MB) needs the user's OK.
 - Windows: use `pathlib`; one OpenCV wheel only (`opencv-contrib-python`, pulled in by mediapipe).
 
+## Session 5 (2026-10-14): movement, styles, in-round learning, round flow (report `reports/arena4.md`)
+
+The user pasted a long "Phase 2" spec. What exists now (read `reports/arena4.md` before changing any of it):
+- **Vocabulary: 64 techniques.** The first 41 are untouched. 23 more are built from movement primitives
+  (`fightkit/arena/primitives.py`: `lunge`, `level`, `feint`, `pull_hand`, `guard_hand`, `sink`, and a kick
+  generator) by entries with `derive:` or `kick:` in `configs/arena_moves.yaml`. `python -m fightkit.arena.moves`
+  rebuilds `configs/arena_techniques.yaml` (needs `data/mocap/cmu`); the first 41 entries must come out identical.
+  A technique's `family` is the move it is a version of; counter rules and Mahoraga's mind work on families.
+- **Capability registry** (`capability.py`): every technique validated in both stances; `world()` refuses a
+  fighter that names something the registry does not hold. `python -m fightkit.arena.capability` writes the table.
+- **Styles** are `profile:` blocks in `configs/arena_fighters.yaml` (footwork, feints, risk, pressure, reserve,
+  vary, crowded) read by `StylePolicy`. Unknown profile keys raise.
+- **Engine rules changed** (`engine.py`): idle, guard and a raised block can be left (`interruptible`), nothing
+  else; recovery length depends on what the strike met; a tired fighter is slower; an active block over the
+  struck zone now counts (that branch was dead: it compared `head` with `high`); arms merely in the way absorb
+  0.35, not 0.55; `damage_scale` 0.62. Policies may define `watch` (every frame) and `interrupt`.
+- **Mahoraga** plays `mind.AdaptivePolicy` on a `mind.Mind` that persists across rounds. His tempo and reaction
+  time never change (`learn._limit`); `Skill` is only a round counter. Do not reintroduce growth by level.
+- **Report**: `report.round_report` builds the post-round report from `mind.RoundLog` counts only. Keep it that
+  way: no free text, every sentence a template around measured numbers.
+- **Viewer**: one RAF loop for the page's life; every async step carries `App.token` and stops when it moved on;
+  timers go through `later()`. The next round starts only from the button. `POST /api/arena/{id}/stop` cancels.
+- **Recognizer**: `checkpoints/arena_p2/tcn_s0/best.pt`, data `data/arena_v2` (`configs/arena_recognizer.yaml`).
+  The phase 1 checkpoint and `data/arena_v1` are still on disk but no longer match the technique file.
+
+Commands added:
+- `python -m fightkit.arena.evaluate [--part styles|motion|learning]` (learning takes about an hour).
+- `python -m fightkit.arena.skincheck` (limb collapse), `python -m fightkit.arena.capability`.
+- Viewer flow check: start the server with `FIGHTKIT_ARENA_EYES=oracle FIGHTKIT_ARENA_EFFORT=quick`, then
+  `node ~/.claude/skills/browser-automation/browser.mjs http://127.0.0.1:8000/arena --script scripts/arena_flow_check.mjs --timeout 60000`.
+
+Learned the hard way:
+- **Heredocs break on quotes and expand `$(...)`** (it ate `$("id")` in JS). Write a patch script with the
+  Write tool and run it, or use Edit.
+- Do not edit `fightkit/arena/*.py` while a job that spawns worker pools (evaluate, a session) is running: new
+  workers import the edited files and disagree with the parent.
+- `perform._part_twist` must never unwrap a twist through time without a limit (that was the cut-off-limb bug).
+- A dummy that only stands is hit less than one that holds `block_high` forever unless blocks are timed:
+  measure a defence before building on it (`checkpoints/scratch_scripts/p2_cover_test.py`).
+- The clock moves slower than it feels: check `date` before deciding a background job has stalled.
+
 ## Session 4 (2026-10-12): human fighters (visual layer only)
 
 The user asked for real-looking, coloured, glowing human fighters with a Matrix feel and full-body motion
@@ -34,10 +75,10 @@ Rules that hold the layer together (tests in `tests/test_arena_body.py`):
 - Stance style (`busy`) and kick-recovery reshaping (`hold`) switch off whenever either fighter's strike can
   land or a contact is near, so what is shown at a contact is what the engine scored.
 
-Known and not fixed: several engine kicks (front, mid, hook, axe) land with the leg 30-60% extended, an
-artefact of the mocap fit in `arena/fit.py`. Fixing it changes reach and needs the recognizer retrained, so
-ask the user first. The user's stated next phase: rules of the fight, Mahoraga's monologues, larger fonts and
-a more readable interface, then visual insight into his counters.
+Known and not fixed: several recorded kicks (front, mid, hook, axe) land with the leg 30-60% extended, an
+artefact of the mocap fit in `arena/fit.py`. Their recipes are still as they were (changing them changes reach:
+ask the user first); session 5 added generated kicks beside them that arrive 85-96% straight, and the pros use
+those. Still open from the user's roadmap: Mahoraga's monologues, and visual insight into his counters.
 
 Learned the hard way:
 - **Never start several `/arena` fights in a row from scripts.** Each keeps learning in the background with
@@ -54,13 +95,13 @@ Learned the hard way:
 The user redirected the project: synthetic fighters and visuals first, video later. Built in `fightkit/arena/`
 (reports `reports/arena1.md`, `reports/arena2.md`; app page `/arena`). Pipeline:
 - CMU mocap (`python -m fightkit.arena.cmu` downloads 8 trials into `data/mocap/cmu/`) is fitted into technique recipes.
-- `configs/arena_moves.yaml` is the spec; `python -m fightkit.arena.moves` writes `configs/arena_techniques.yaml` (41 techniques, ids append-only, generated: never hand-edit).
+- `configs/arena_moves.yaml` is the spec; `python -m fightkit.arena.moves` writes `configs/arena_techniques.yaml` (41 techniques then, 64 since session 5; ids append-only, generated: never hand-edit).
 - A geometric engine (`engine.py`) and a contact solver (`render.py`).
 - Six fighters in `configs/arena_fighters.yaml`.
 - Learning (`learn.py`): recognizer eyes → opponent model → calibrated belief → imagined sparring → evolution, plus imitation and composed variants.
 - `session.py` drives a fight; `evaluate.py` runs the adaptation study.
 
-Data and checkpoint: `data/arena_v1` (`python -m fightkit.arena.dataset`, about 20 min) and `checkpoints/arena/tcn_s0/best.pt`, trained with `configs/arena_recognizer.yaml` (test macro-F1 0.936).
+Data and checkpoint then: `data/arena_v1` and `checkpoints/arena/tcn_s0/best.pt` (test macro-F1 0.936 on 41 techniques). Superseded in session 5 by `data/arena_v2` (`python -m fightkit.arena.dataset`, about 18 min) and `checkpoints/arena_p2/tcn_s0/best.pt` (13 min on CPU).
 
 `synthesize()` options `cut`, `blend` and `live` are opt-in. Defaults reproduce the Phase 1 data, so never change the defaults.
 

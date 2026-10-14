@@ -12,13 +12,14 @@
 <body>
 <canvas id="gl"></canvas>
 
-<!-- ============================================================ HUD -->
+<!-- ============================================================ HUD (during a round) -->
 <div id="hud" hidden>
   <div class="bars">
     <div class="fighter left">
-      <div class="who"><span class="lvl" id="lvl">LV 1</span><b id="nameA">MAHORAGA</b><small id="styleA">Beginner</small></div>
+      <div class="who"><span class="lvl" id="lvl">ROUND 1</span><b id="nameA">MAHORAGA</b><small id="styleA">Beginner</small></div>
       <div class="hp"><i id="hpA"></i><em id="hpAtxt">100</em></div>
-      <div class="move" id="moveA"></div>
+      <div class="sta" title="Stamina"><i id="staA"></i></div>
+      <div class="move"><span class="mood" id="moodA"></span><span id="moveA"></span></div>
     </div>
     <div class="center">
       <div class="round" id="roundTxt">ROUND 1</div>
@@ -28,20 +29,26 @@
     <div class="fighter right">
       <div class="who"><small id="styleB">Boxing</small><b id="nameB">OPPONENT</b></div>
       <div class="hp"><em id="hpBtxt">100</em><i id="hpB"></i></div>
-      <div class="move" id="moveB"></div>
+      <div class="sta" title="Stamina"><i id="staB"></i></div>
+      <div class="move"><span id="moveB"></span><span class="mood" id="moodB"></span></div>
     </div>
   </div>
   <div id="counterFlash"></div>
 </div>
 
-<!-- ============================================================ mind panel -->
+<!-- always reachable while a fight is on screen -->
+<div id="topbar" hidden>
+  <button id="menuBtn" title="Leave the fight and return to the main menu">☰ MAIN MENU</button>
+  <button id="pauseBtn" title="Pause (Esc)">❚❚ PAUSE</button>
+</div>
+
+<!-- ============================================================ learning log (during a round) -->
 <aside id="mind" hidden>
-  <header><span class="glyph">◈</span> MAHORAGA <span class="dim">// NEURAL LOG</span></header>
-  <section id="mSkill"></section>
-  <section><h4>WHAT I NOTICED</h4><div id="mInsights" class="list"></div></section>
+  <header><span class="glyph">◈</span> MAHORAGA <span class="dim">// LEARNING LOG</span></header>
+  <section id="mGauges"></section>
+  <section><h4>LEARNED THIS ROUND <span class="dim" id="mLiveCount"></span></h4><div id="mLive" class="list"></div></section>
   <section><h4>COUNTERS IN USE</h4><div id="mCounters" class="list"></div></section>
-  <section><h4>IMAGINED SPARRING</h4><canvas id="evoChart" height="90"></canvas><div id="mEvo" class="sub"></div></section>
-  <section><h4>TECHNIQUES ACQUIRED</h4><div id="mMoves" class="list"></div></section>
+  <section><h4>WHAT HE CAN DO</h4><div id="mMoves" class="tags"></div></section>
   <section><h4>EYES</h4><div id="mEyes" class="sub"></div></section>
 </aside>
 
@@ -59,40 +66,91 @@
 <!-- ============================================================ banners -->
 <div id="banner"><div class="b1"></div><div class="b2"></div></div>
 
-<!-- ============================================================ start -->
-<div id="start" class="screen">
+<!-- ============================================================ main menu -->
+<div id="menu" class="screen">
   <div class="brand"><span class="glyph">◈</span> MAHORAGA<small>ADAPTIVE COMBAT INTELLIGENCE</small></div>
-  <p class="lede">Mahoraga starts as a beginner. He watches every exchange, models his opponent, spars against that model in his mind, and comes back stronger each round.</p>
-  <h3>CHOOSE AN OPPONENT</h3>
-  <div id="cards"></div>
-  <div class="opts">
-    <label>Rounds <select id="nRounds"><option>3</option><option selected>4</option><option>5</option></select></label>
-    <label>Seed <input id="seed" type="number" value="1" min="0" max="99999"></label>
-    <button id="go" class="primary" disabled>ENTER THE ARENA</button>
+  <p class="lede">Mahoraga starts with four strikes and no idea who he is facing. He watches every exchange, measures his opponent's timing, learns which answers work, and comes back each round with what he found out.</p>
+  <div class="menu-buttons">
+    <button id="toSelect" class="primary">START A FIGHT</button>
+    <button id="toRules">HOW A FIGHT WORKS</button>
+  </div>
+  <div id="rules" class="panel" hidden>
+    <h3>HOW A FIGHT WORKS</h3>
+    <ul>
+      <li><b>Rounds.</b> Each round lasts 45 seconds or ends on a knockout. Health and stamina start full every round. Nothing moves on by itself: after a round the report stays up until you start the next one.</li>
+      <li><b>Hits.</b> A strike counts only if the fist, foot, elbow or knee actually touches the other body while it is live. On the arms it is <i>blocked</i>, on a raised shin a kick is <i>checked</i>, on nothing it is a miss. A strike that misses takes longer to bring home.</li>
+      <li><b>Stamina.</b> Every action costs stamina and it comes back slowly. A tired fighter is slower and hits less hard.</li>
+      <li><b>Mahoraga.</b> His body never gets faster. What changes is what he knows: how long each attack takes and how long its recovery lasts, what usually follows what, which defence has worked against it, and which of his own strikes land. Techniques he has been shown often enough he can try himself.</li>
+      <li><b>The report.</b> Every number in it is counted from the round. Findings backed by too few samples are marked as suspected, not confirmed.</li>
+    </ul>
   </div>
   <div id="err" role="alert" hidden></div>
 </div>
 
-<!-- ============================================================ adaptation -->
-<div id="adapt" class="screen" hidden>
-  <div class="brand small"><span class="glyph spin">◈</span> ADAPTING</div>
-  <div id="aResult" class="result"></div>
-  <div id="aStage" class="stage"></div>
-  <div class="prog"><i id="aProg"></i></div>
-  <div class="cols">
-    <div><h4>NOTICED</h4><div id="aInsights" class="list"></div></div>
-    <div><h4>NEW PLAN</h4><div id="aPlan" class="list"></div></div>
+<!-- ============================================================ fighter selection -->
+<div id="select" class="screen" hidden>
+  <div class="brand small"><span class="glyph">◈</span> CHOOSE AN OPPONENT</div>
+  <div id="cards"></div>
+  <div class="opts">
+    <label>Rounds <select id="nRounds"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label>
+    <label>Seed <input id="seed" type="number" value="1" min="0" max="99999"></label>
+    <button id="go" class="primary" disabled>ENTER THE ARENA</button>
+    <button id="backMenu">◂ MAIN MENU</button>
   </div>
-  <button id="next" class="primary" disabled>NEXT ROUND ▸</button>
+  <div id="selErr" role="alert" hidden></div>
 </div>
 
-<!-- ============================================================ summary -->
-<div id="summary" class="screen" hidden>
-  <div class="brand"><span class="glyph">◈</span> FIGHT OVER</div>
-  <div id="sResult" class="result"></div>
-  <canvas id="sChart" width="560" height="200"></canvas>
-  <div id="sNotes" class="list"></div>
-  <div class="opts"><button id="again" class="primary">NEW FIGHT</button><button id="replay">REPLAY LAST ROUND</button></div>
+<!-- ============================================================ post-round report -->
+<div id="report" class="screen top" hidden>
+  <div class="report-head">
+    <div>
+      <div class="brand small"><span class="glyph">◈</span> <span id="rTitle">ROUND 1 REPORT</span></div>
+      <div id="rResult" class="result"></div>
+    </div>
+    <div class="report-actions">
+      <div id="rStage" class="stage"></div>
+      <div class="prog"><i id="rProg"></i></div>
+      <div class="row">
+        <button id="next" class="primary" disabled>BEGIN NEXT ROUND ▸</button>
+        <button id="replay">↺ WATCH THE ROUND AGAIN</button>
+        <button id="rMenu">☰ MAIN MENU</button>
+      </div>
+    </div>
+  </div>
+  <div class="report-body">
+    <div class="col">
+      <section><h4>KEY FINDINGS <span class="dim">most important first</span></h4><div id="rHead" class="list"></div></section>
+      <section><h4>MEASURED THIS ROUND <span class="dim" id="rVs"></span></h4><div id="rMetrics"></div></section>
+      <section id="rFightBox" hidden><h4>THE FIGHT, ROUND BY ROUND</h4><canvas id="rChart" width="620" height="170"></canvas><div id="rFight"></div></section>
+    </div>
+    <div class="col">
+      <section><h4>WHAT CHANGES FOR THE NEXT ROUND</h4><div id="rChanges" class="list"></div></section>
+      <details open><summary>HIS ATTACKS, AS MEASURED</summary><div id="rAttacks"></div></details>
+      <details><summary>WHAT FOLLOWS WHAT</summary><div id="rSeq"></div></details>
+      <details><summary>MY DEFENCE</summary><div id="rDefence"></div></details>
+      <details open><summary>OPENINGS: HIS RECOVERY AFTER EACH ATTACK</summary><div id="rOpenings"></div></details>
+      <details><summary>WHAT DID NOT WORK</summary><div id="rFailed"></div></details>
+      <details><summary>STILL UNCERTAIN</summary><div id="rUncertain"></div></details>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ pause and confirm -->
+<div id="pause" class="modal" hidden>
+  <div class="box">
+    <h3>PAUSED</h3>
+    <button id="resume" class="primary">RESUME</button>
+    <button id="restart">RESTART THIS FIGHT</button>
+    <button id="pMenu">MAIN MENU</button>
+  </div>
+</div>
+<div id="confirm" class="modal" hidden>
+  <div class="box">
+    <h3 id="cTitle">LEAVE THE FIGHT?</h3>
+    <p id="cText">The current fight will be discarded, with everything Mahoraga has learned in it.</p>
+    <button id="cYes" class="primary">LEAVE</button>
+    <button id="cNo">STAY</button>
+  </div>
 </div>
 
 <div id="loading" hidden><div class="ring"></div><span id="loadTxt">COMPUTING</span></div>

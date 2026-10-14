@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import threading
 import time
 import uuid
@@ -66,6 +67,22 @@ class ArenaReq(BaseModel):
 class RenameReq(BaseModel):
     provisional: str
     name: str = Field(min_length=1, max_length=40)
+
+
+def _arena_options() -> dict[str, Any]:
+    """Session options from the environment, for testing the viewer without waiting.
+
+    ``FIGHTKIT_ARENA_EYES=oracle`` skips the recognizer (ground-truth labels between rounds) and
+    ``FIGHTKIT_ARENA_EFFORT=quick`` cuts imagined sparring to a few seconds in one process. The
+    app as shipped uses neither.
+    """
+    out: dict[str, Any] = {}
+    if os.environ.get("FIGHTKIT_ARENA_EYES") == "oracle":
+        out["eyes"] = "oracle"
+    if os.environ.get("FIGHTKIT_ARENA_EFFORT") == "quick":
+        out["workers"] = 1
+        out["learn_effort"] = dict(pop=4, gens=2, eval_seeds=1, frames=300)
+    return out
 
 
 def create_app() -> FastAPI:
@@ -218,14 +235,36 @@ def create_app() -> FastAPI:
 
     @app.get("/api/arena/fighters")
     def arena_fighters() -> dict[str, Any]:
+        from fightkit.arena.capability import attack_class
         from fightkit.arena.fighters import load_fighters
+        from fightkit.arena.session import world
 
+        w = guarded(world, False)
         out = []
         for s in load_fighters().values():
             moves = sorted({m for _, c in s.combos for m in c}, key=lambda m: m)
-            out.append(dict(id=s.id, name=s.name, style=s.style, color=s.color, body=s.body,
-                            moves=moves, tempo=s.tempo, range=s.range[0]))  # fmt: skip
+            strikes = [m for m in moves if w.registry[m].kind == "strike"]
+            kicks = sum(attack_class(w.ts[m]).startswith("kick") for m in strikes)
+            out.append(dict(
+                id=s.id, name=s.name, style=s.style, color=s.color, body=s.body, moves=moves,
+                tempo=s.tempo, range=s.range[0], about=s.about,
+                defences=sorted({r for _, resp in s.defense.values() for r in resp}),
+                # what the style is made of, read from his kit and his profile
+                traits=dict(
+                    kicks=round(kicks / max(len(strikes), 1), 2),
+                    range=s.range[0], aggression=s.aggression, counter=s.counter,
+                    lateral=s.circle, pressure=s.get("pressure"), risk=s.get("risk"),
+                    feint=s.get("feint"), inout=s.get("inout"),
+                ),
+            ))  # fmt: skip
         return {"fighters": out}
+
+    @app.get("/api/arena/capabilities")
+    def arena_capabilities() -> dict[str, Any]:
+        """The movement capability registry: every technique the rig can do, validated."""
+        from fightkit.arena.session import world
+
+        return {"capabilities": guarded(world, False).registry.table()}
 
     @app.get("/api/arena/body/topology")
     def arena_topology() -> Response:
@@ -276,11 +315,17 @@ def create_app() -> FastAPI:
 
     @app.post("/api/arena/start")
     def arena_start(req: ArenaReq) -> dict[str, str]:
+        from fightkit.arena.learn import Cancelled
         from fightkit.arena.session import Session
 
-        sess = guarded(Session, req.opponent, req.rounds, req.seed)
+        with lock:  # one fight computes at a time: starting a new one abandons the others
+            for old in fights.values():
+                if not old["done"]:
+                    old["session"].cancel()
+        sess = guarded(Session, req.opponent, req.rounds, req.seed, **_arena_options())
         fid = uuid.uuid4().hex[:8]
-        rec: dict[str, Any] = {"session": sess, "packets": [], "error": None, "done": False}
+        rec: dict[str, Any] = {"session": sess, "packets": [], "error": None, "done": False,
+                               "stopped": False}  # fmt: skip
         with lock:
             fights[fid] = rec
             while len(fights) > 3:  # keep memory bounded: drop the oldest fight
@@ -290,6 +335,8 @@ def create_app() -> FastAPI:
             try:
                 for p in sess.rounds():
                     rec["packets"].append(clean(p))
+            except Cancelled:
+                rec["stopped"] = True
             except Exception as e:  # noqa: BLE001  (reported to the client)
                 rec["error"] = f"{type(e).__name__}: {e}"
             rec["done"] = True
@@ -297,13 +344,28 @@ def create_app() -> FastAPI:
         threading.Thread(target=work, daemon=True).start()
         return {"fight": fid}
 
+    @app.post("/api/arena/{fid}/stop")
+    def arena_stop(fid: str) -> dict[str, Any]:
+        """Abandon a fight: its learning stops at the next checkpoint and it is forgotten."""
+        with lock:
+            rec = fights.pop(fid, None)
+        if rec is None:
+            return {"stopped": False}
+        rec["session"].cancel()
+        return {"stopped": True, "was_computing": not rec["done"]}
+
+    @app.get("/api/arena/active")
+    def arena_active() -> dict[str, Any]:
+        """How many fights are still computing (0 or 1 when the viewer behaves)."""
+        return {"computing": sum(not r["done"] for r in fights.values()), "fights": len(fights)}
+
     @app.get("/api/arena/{fid}/status")
     def arena_status(fid: str) -> dict[str, Any]:
         rec = fights.get(fid)
         if rec is None:
             raise HTTPException(404, "unknown fight")
         return dict(available=len(rec["packets"]), done=rec["done"], error=rec["error"],
-                    stage=rec["session"].status)  # fmt: skip
+                    stopped=rec["stopped"], stage=rec["session"].status)  # fmt: skip
 
     @app.get("/api/arena/{fid}/packet/{i}")
     def arena_packet(fid: str, i: int) -> JSONResponse:

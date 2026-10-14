@@ -5,22 +5,22 @@
  "per_fighter": {
   "kade:mahoraga": {
    "twist_deg_max": {
-    "l_thigh1": 18.7,
-    "r_thigh1": 19.8,
-    "l_upperarm1": 50.2,
-    "r_upperarm1": 40.9,
-    "l_forearm1": 45.4,
-    "r_forearm1": 40.8
+    "l_thigh1": 27.0,
+    "r_thigh1": 19.7,
+    "l_upperarm1": 62.0,
+    "r_upperarm1": 44.9,
+    "l_forearm1": 44.5,
+    "r_forearm1": 36.8
    },
    "frames_twist_over_120": 0,
    "skin_lost_max": 0.003,
-   "skin_lost_worst_frame": 45,
+   "skin_lost_worst_frame": 1092,
    "skin_lost_by_part": {
     "head": 0.0009,
-    "trunk": 0.0019,
+    "trunk": 0.0015,
     "shoulder": 0.0137,
-    "arm": 0.007,
-    "hand": 0.0071,
+    "arm": 0.0067,
+    "hand": 0.0078,
     "hip": 0.0117,
     "leg": 0.0024,
     "foot": 0.0
@@ -30,22 +30,22 @@
   "kade:kade": {
    "twist_deg_max": {
     "l_thigh1": 19.0,
-    "r_thigh1": 16.9,
-    "l_upperarm1": 52.2,
-    "r_upperarm1": 52.5,
-    "l_forearm1": 46.8,
-    "r_forearm1": 38.6
+    "r_thigh1": 17.0,
+    "l_upperarm1": 57.5,
+    "r_upperarm1": 52.9,
+    "l_forearm1": 48.4,
+    "r_forearm1": 39.2
    },
    "frames_twist_over_120": 0,
    "skin_lost_max": 0.0034,
-   "skin_lost_worst_frame": 195,
+   "skin_lost_worst_frame": 318,
    "skin_lost_by_part": {
     "head": 0.001,
-    "trunk": 0.0015,
-    "shoulder": 0.0136,
-    "arm": 0.0072,
-    "hand": 0.0075,
-    "hip": 0.0113,
+    "trunk": 0.0018,
+    "shoulder": 0.0153,
+    "arm": 0.007,
+    "hand": 0.0079,
+    "hip": 0.0178,
     "leg": 0.0039,
     "foot": 0.0
    },
@@ -53,115 +53,19 @@
   },
   "sombat:mahoraga": {
    "twist_deg_max": {
-    "l_thigh1": 18.7,
-    "r_thigh1": 20.0,
-    "l_upperarm1": 58.0,
-    "r_upperarm1": 40.3,
-    "l_forearm1": 46.4,
-    "r_forearm1": 43.4
+    "l_thigh1": 19.3,
+    "r_thigh1": 19.6,
+    "l_upperarm1": 50.8,
+    "r_upperarm1": 39.3,
+    "l_forearm1": 45.3,
+    "r_forearm1": 38.9
    },
    "frames_twist_over_120": 0,
-   "skin_lost_max": 0.0028,
-   "skin_lost_worst_frame": 990,
+   "skin_lost_max": 0.0029,
+   "skin_lost_worst_frame": 825,
    "skin_lost_by_part": {
     "head": 0.0009,
-    "trunk": 0.0031,
-    "shoulder": 0.0127,
-    "arm": 0.0069,
-    "hand": 0.0074,
-    "hip": 0.0141,
-    "leg": 0.0024,
-    "foot": 0.0021
-   },
-   "frames_checked": 450
-  },
-  "sombat:sombat": {
-   "twist_deg_max": {
-    "l_thigh1": 28.2,
-    "r_thigh1": 20.0,
-    "l_upperarm1": 47.6,
-    "r_upperarm1": 85.8,
-    "l_forearm1": 47.0,
-    "r_forearm1": 47.3
-   },
-   "frames_twist_over_120": 0,
-   "skin_lost_max": 0.0035,
-   "skin_lost_worst_frame": 300,
-   "skin_lost_by_part": {
-    "head": 0.0008,
-    "trunk": 0.0018,
-    "shoulder": 0.0279,
-    "arm": 0.0047,
-    "hand": 0.0075,
-    "hip": 0.0214,
-    "leg": 0.0036,
-    "foot": 0.0019
-   },
-   "frames_checked": 450
-  },
-  "hanji:mahoraga": {
-   "twist_deg_max": {
-    "l_thigh1": 25.2,
-    "r_thigh1": 20.0,
-    "l_upperarm1": 60.1,
-    "r_upperarm1": 38.6,
-    "l_forearm1": 45.4,
-    "r_forearm1": 45.6
-   },
-   "frames_twist_over_120": 0,
-   "skin_lost_max": 0.003,
-   "skin_lost_worst_frame": 561,
-   "skin_lost_by_part": {
-    "head": 0.0009,
-    "trunk": 0.0018,
-    "shoulder": 0.0127,
-    "arm": 0.0066,
-    "hand": 0.0071,
-    "hip": 0.0117,
-    "leg": 0.0024,
-    "foot": 0.0
-   },
-   "frames_checked": 450
-  },
-  "hanji:hanji": {
-   "twist_deg_max": {
-    "l_thigh1": 19.4,
-    "r_thigh1": 28.0,
-    "l_upperarm1": 63.1,
-    "r_upperarm1": 52.5,
-    "l_forearm1": 47.3,
-    "r_forearm1": 47.0
-   },
-   "frames_twist_over_120": 0,
-   "skin_lost_max": 0.0037,
-   "skin_lost_worst_frame": 768,
-   "skin_lost_by_part": {
-    "head": 0.0005,
-    "trunk": 0.002,
-    "shoulder": 0.0142,
-    "arm": 0.0049,
-    "hand": 0.0069,
-    "hip": 0.0253,
-    "leg": 0.003,
-    "foot": 0.0048
-   },
-   "frames_checked": 450
-  },
-  "kurosawa:mahoraga": {
-   "twist_deg_max": {
-    "l_thigh1": 18.7,
-    "r_thigh1": 19.3,
-    "l_upperarm1": 60.3,
-    "r_upperarm1": 49.7,
-    "l_forearm1": 47.0,
-    "r_forearm1": 36.6
-   },
-   "frames_twist_over_120": 0,
-   "skin_lost_max": 0.0031,
-   "skin_lost_worst_frame": 45,
-   "skin_lost_by_part": {
-    "head": 0.0009,
-    "trunk": 0.0014,
+    "trunk": 0.0011,
     "shoulder": 0.0155,
     "arm": 0.0066,
     "hand": 0.0074,
@@ -171,84 +75,180 @@
    },
    "frames_checked": 450
   },
-  "kurosawa:kurosawa": {
+  "sombat:sombat": {
    "twist_deg_max": {
-    "l_thigh1": 18.8,
-    "r_thigh1": 17.6,
-    "l_upperarm1": 51.6,
-    "r_upperarm1": 45.0,
-    "l_forearm1": 48.2,
-    "r_forearm1": 40.7
+    "l_thigh1": 26.7,
+    "r_thigh1": 20.0,
+    "l_upperarm1": 57.0,
+    "r_upperarm1": 80.2,
+    "l_forearm1": 47.0,
+    "r_forearm1": 44.1
    },
    "frames_twist_over_120": 0,
    "skin_lost_max": 0.0031,
-   "skin_lost_worst_frame": 837,
+   "skin_lost_worst_frame": 663,
    "skin_lost_by_part": {
     "head": 0.0008,
-    "trunk": 0.0015,
-    "shoulder": 0.0129,
-    "arm": 0.0049,
+    "trunk": 0.0026,
+    "shoulder": 0.0257,
+    "arm": 0.0047,
+    "hand": 0.0077,
+    "hip": 0.0151,
+    "leg": 0.0032,
+    "foot": 0.0015
+   },
+   "frames_checked": 450
+  },
+  "hanji:mahoraga": {
+   "twist_deg_max": {
+    "l_thigh1": 18.8,
+    "r_thigh1": 20.0,
+    "l_upperarm1": 52.5,
+    "r_upperarm1": 38.5,
+    "l_forearm1": 45.4,
+    "r_forearm1": 43.1
+   },
+   "frames_twist_over_120": 0,
+   "skin_lost_max": 0.0028,
+   "skin_lost_worst_frame": 696,
+   "skin_lost_by_part": {
+    "head": 0.0009,
+    "trunk": 0.0013,
+    "shoulder": 0.0127,
+    "arm": 0.0066,
+    "hand": 0.0074,
+    "hip": 0.0117,
+    "leg": 0.0024,
+    "foot": 0.0
+   },
+   "frames_checked": 450
+  },
+  "hanji:hanji": {
+   "twist_deg_max": {
+    "l_thigh1": 26.5,
+    "r_thigh1": 18.6,
+    "l_upperarm1": 99.6,
+    "r_upperarm1": 56.2,
+    "l_forearm1": 47.6,
+    "r_forearm1": 47.4
+   },
+   "frames_twist_over_120": 0,
+   "skin_lost_max": 0.0029,
+   "skin_lost_worst_frame": 651,
+   "skin_lost_by_part": {
+    "head": 0.0008,
+    "trunk": 0.0021,
+    "shoulder": 0.0156,
+    "arm": 0.0055,
+    "hand": 0.0072,
+    "hip": 0.016,
+    "leg": 0.003,
+    "foot": 0.0036
+   },
+   "frames_checked": 450
+  },
+  "kurosawa:mahoraga": {
+   "twist_deg_max": {
+    "l_thigh1": 18.7,
+    "r_thigh1": 20.0,
+    "l_upperarm1": 84.1,
+    "r_upperarm1": 43.1,
+    "l_forearm1": 45.4,
+    "r_forearm1": 36.6
+   },
+   "frames_twist_over_120": 0,
+   "skin_lost_max": 0.0026,
+   "skin_lost_worst_frame": 18,
+   "skin_lost_by_part": {
+    "head": 0.0009,
+    "trunk": 0.0019,
+    "shoulder": 0.0153,
+    "arm": 0.0069,
+    "hand": 0.0078,
+    "hip": 0.0117,
+    "leg": 0.0024,
+    "foot": 0.0
+   },
+   "frames_checked": 450
+  },
+  "kurosawa:kurosawa": {
+   "twist_deg_max": {
+    "l_thigh1": 18.6,
+    "r_thigh1": 18.1,
+    "l_upperarm1": 54.2,
+    "r_upperarm1": 62.5,
+    "l_forearm1": 47.2,
+    "r_forearm1": 46.7
+   },
+   "frames_twist_over_120": 0,
+   "skin_lost_max": 0.0031,
+   "skin_lost_worst_frame": 1119,
+   "skin_lost_by_part": {
+    "head": 0.0005,
+    "trunk": 0.0017,
+    "shoulder": 0.0163,
+    "arm": 0.0048,
     "hand": 0.0072,
     "hip": 0.0183,
     "leg": 0.0036,
-    "foot": 0.0007
+    "foot": 0.0047
    },
    "frames_checked": 450
   },
   "vandal:mahoraga": {
    "twist_deg_max": {
-    "l_thigh1": 27.3,
-    "r_thigh1": 19.7,
-    "l_upperarm1": 58.4,
-    "r_upperarm1": 35.9,
-    "l_forearm1": 44.3,
+    "l_thigh1": 19.3,
+    "r_thigh1": 19.6,
+    "l_upperarm1": 53.8,
+    "r_upperarm1": 60.2,
+    "l_forearm1": 45.4,
     "r_forearm1": 36.6
    },
    "frames_twist_over_120": 0,
-   "skin_lost_max": 0.0032,
-   "skin_lost_worst_frame": 246,
+   "skin_lost_max": 0.0027,
+   "skin_lost_worst_frame": 861,
    "skin_lost_by_part": {
     "head": 0.0009,
-    "trunk": 0.0031,
-    "shoulder": 0.0145,
+    "trunk": 0.0036,
+    "shoulder": 0.0186,
     "arm": 0.0069,
     "hand": 0.0074,
     "hip": 0.0117,
-    "leg": 0.0027,
+    "leg": 0.003,
     "foot": 0.0
    },
-   "frames_checked": 362
+   "frames_checked": 450
   },
   "vandal:vandal": {
    "twist_deg_max": {
-    "l_thigh1": 28.0,
-    "r_thigh1": 26.7,
-    "l_upperarm1": 114.3,
-    "r_upperarm1": 94.6,
-    "l_forearm1": 46.5,
-    "r_forearm1": 45.1
+    "l_thigh1": 19.9,
+    "r_thigh1": 28.2,
+    "l_upperarm1": 117.1,
+    "r_upperarm1": 59.4,
+    "l_forearm1": 48.4,
+    "r_forearm1": 45.0
    },
    "frames_twist_over_120": 0,
-   "skin_lost_max": 0.004,
-   "skin_lost_worst_frame": 237,
+   "skin_lost_max": 0.0049,
+   "skin_lost_worst_frame": 1191,
    "skin_lost_by_part": {
     "head": 0.0009,
-    "trunk": 0.0019,
-    "shoulder": 0.0415,
-    "arm": 0.007,
+    "trunk": 0.0021,
+    "shoulder": 0.0423,
+    "arm": 0.0073,
     "hand": 0.0078,
-    "hip": 0.0154,
-    "leg": 0.0042,
-    "foot": 0.0008
+    "hip": 0.0236,
+    "leg": 0.0044,
+    "foot": 0.0
    },
-   "frames_checked": 362
+   "frames_checked": 450
   }
  },
  "summary": {
   "fighters": 10,
   "frames_twist_over_120": 0,
-  "skin_lost_max": 0.004,
-  "hip_lost_max": 0.0253,
-  "shoulder_lost_max": 0.0415
+  "skin_lost_max": 0.0049,
+  "hip_lost_max": 0.0236,
+  "shoulder_lost_max": 0.0423
  }
 }

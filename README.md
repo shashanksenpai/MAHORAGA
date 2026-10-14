@@ -12,56 +12,83 @@ Everything here was built against synthetic motion (a procedural fighter generat
 
 ## Mahoraga arena
 
-`python -m fightkit.app`, then open **http://127.0.0.1:8000/arena**. Mahoraga starts as a beginner
-(jab, cross, front kick, low kick, slow reactions) against one of five pros. Each pro has a distinct
-style:
+`python -m fightkit.app`, then open **http://127.0.0.1:8000/arena**. Mahoraga starts with four strikes (jab,
+cross, front kick, low kick), three ways to cover, and no idea who he is facing. He fights one of five pros:
 
-- Boxing
-- Muay Thai
-- Taekwondo
-- Karate
-- MMA striker
+| Fighter | Style | What makes it that style |
+|---|---|---|
+| Kade | Boxing | hands only, combinations to head and body, slips and rolls, circles |
+| Sombat | Muay Thai | kicks at three heights, teep, knees and elbows, shin checks, walks forward |
+| Han Ji-ho | Taekwondo | almost all kicks, front leg and rear leg, turning and spinning, hops in and out |
+| Kurosawa | Karate | long low stance, lunging reverse punch and front kick, block then counter |
+| Vandal | MMA striker | overhand behind a level change, calf kicks, knees and elbows |
 
-Mahoraga usually loses round 1. Between rounds he learns:
+**How a fight goes.** Main menu, choose an opponent, fight. A round is 45 s or a knockout. When it ends the
+report comes up and stays up: nothing starts the next round but the button. You can pause (Esc), watch the round
+again, or go back to the main menu at any point; leaving stops the server's computing for that fight.
 
-1. He watches the opponent's rendered motion through a move recognizer.
-2. He builds a model of the opponent: favourite attacks, combos, distance, punish windows and defensive habits.
-3. He calibrates a "believed" opponent by simulation until it reproduces what he saw.
-4. He spars against that belief in his head and evolves combos, timed counter rules and range.
-5. He copies moves that hurt him and composes new techniques: stepping strikes, body-shot variants and feints.
+**What Mahoraga learns.** His body never gets faster (tempo and reaction time are fixed). What changes is what
+he knows:
 
-His fundamentals (reaction time, defence, tempo) also improve with each level. The right-hand panel shows what he noticed and which counters he is using. The adaptation screen between rounds shows his new plan.
+1. *During a round* he measures each of the opponent's attacks: frames to contact, frames to recover, where it
+   was launched from, what followed what. He learns which defence has worked against which attack, which of his
+   strikes fits into which recovery, which of his openers lands, and at what distance exchanges go his way. Each
+   of these is a belief with a sample count; uncertain ones are explored, reliable ones used.
+2. *Between rounds* a move recognizer re-reads the round from the rendered bodies, a believed opponent is
+   calibrated by simulation, and plans (combinations, timed counter rules, range) are evolved in imagined
+   sparring. Techniques he was shown often enough he can acquire, and he composes new ones from movement
+   primitives (a stepping strike, a body-level version, a feint).
 
-How it is built (`fightkit/arena/`, `reports/arena1.md`, `reports/arena2.md`):
-- **Motion.** Key techniques are fitted from CMU motion capture (`python -m fightkit.arena.cmu` downloads the 8 trials; `python -m fightkit.arena.moves` rebuilds `configs/arena_techniques.yaml`). The rest are procedural. Moves blend into one another.
-- **Engine.** A geometric engine plans positions with the same planner the renderer uses. A strike counts only when a fist, foot, knee or elbow actually touches the opponent:
-  - head, body or legs: a hit;
-  - arms: a block;
-  - a raised shin: a check;
-  - nothing: a miss. Slips and ducks work because the head is no longer there.
-- **Contact.** Bodies and feet are kept apart, and a contact solver stops limbs on the surface instead of passing through.
-- **Bodies** (`reports/arena3.md`). Each fighter is a skinned human mesh in his own colour, physique, attire and stance (`configs/arena_looks.yaml`). A visual layer turns the engine's 24 joints into full-body motion: pelvis, spine, shoulder girdle, wrists, knees, heels, toes, fingers and eyes. Fists, feet and heads stay where the engine scored them (median 0.3 cm at contact). The engine, the recognizer and the learning never see this layer. The mesh comes from MakeHuman's CC0 base mesh (`fightkit/arena/assets/README.md`).
+**The report** after each round shows what he measured, what he tried, what failed, what is still uncertain and
+what changes next round. Every number is counted from the round; findings on few samples are marked as such.
 
-Two quick views need no learning step:
+How it is built (`fightkit/arena/`; reports `reports/arena1.md` to `reports/arena4.md`):
+- **Motion.** A technique is a recipe of keyframed pose channels solved by inverse kinematics. 11 recipes are
+  fitted from CMU motion capture (`python -m fightkit.arena.cmu` downloads the trials). 23 of the 64 techniques are
+  built from **movement primitives** (`primitives.py`): operators that turn one recipe into another (step in,
+  change level, feint, pull the other hand to the hip) and a kick generator. `python -m fightkit.arena.moves`
+  rebuilds `configs/arena_techniques.yaml` from `configs/arena_moves.yaml`.
+- **Capability registry** (`capability.py`). Every technique is validated (bone lengths, joint directions, dragged
+  feet, limb speeds, reachability) and described (kind, family, reach, commitment). Policies can only ask for what
+  it holds.
+- **Styles** (`configs/arena_fighters.yaml`). A kit plus a behavioural profile: footwork, feints, risk, pressure,
+  stamina reserve, variation, what to do when crowded. One policy plays them all.
+- **Engine.** A geometric engine plans positions with the same planner the renderer uses. A strike counts only
+  when a fist, foot, knee or elbow actually touches the opponent: head, body or legs is a hit; arms a block; a
+  raised shin a check; nothing a miss. Actions are startup, active, recovery; only a stance hold or a raised block
+  can be left early; recovery is longer after a miss; a tired fighter is slower.
+- **Contact.** Bodies and feet are kept apart, and a contact solver stops limbs on the surface.
+- **Bodies** (`reports/arena3.md`). Each fighter is a skinned human mesh in his own colour, physique, attire and
+  stance. A visual layer turns the engine's 24 joints into full-body motion and carries posture (tired, hurt,
+  cautious, confident). The engine, the recognizer and the learning never see this layer.
+
+Views that need no learning step:
 
 - `http://127.0.0.1:8000/arena?preview=kade` plays round 1 against one pro on a loop.
-- `http://127.0.0.1:8000/arena?lab=jab,cross,high_kick&fighter=sombat&opponent=kade` plays chosen moves on a loop (add `&solo=1` to hide the opponent).
+- `http://127.0.0.1:8000/arena?lab=gyaku_zuki,mae_geri,age_uke&fighter=kurosawa&opponent=kade` plays chosen moves on a
+  loop (add `&solo=1` to hide the opponent). Key K overlays the engine's own skeleton.
 
-In either, key K overlays the engine's own skeleton.
-- **Recognizer.** Mahoraga's eyes are the causal TCN retrained on 360 rendered rounds:
+Rebuilding and measuring:
 
 ```bash
-python -m fightkit.arena.dataset --rounds 360 --workers 3      # ~20 min, data/arena_v1
-python -m fightkit.train.recognizer --config arena_recognizer.yaml --model tcn --seed 0   # ~10 min CPU
-python -m fightkit.arena.evaluate                              # adaptation study -> reports/arena_metrics.json
-python -m fightkit.arena.looks                                 # body-vs-engine check -> reports/arena_body_metrics.json
+python -m fightkit.arena.moves                                 # technique file from the move spec
+python -m fightkit.arena.dataset --rounds 360 --workers 3      # ~18 min, data/arena_v2
+python -m fightkit.train.recognizer --config arena_recognizer.yaml --model tcn --seed 0   # ~13 min CPU
+python -m fightkit.arena.evaluate --part styles                # are the styles different?  (seconds)
+python -m fightkit.arena.evaluate --part motion                # variety and soundness      (minutes)
+python -m fightkit.arena.evaluate --part learning              # does he learn?             (~50 min)
+python -m fightkit.arena.skincheck                             # do limbs stay whole?
+python -m fightkit.arena.looks                                 # body vs engine at contacts
+python -m fightkit.arena.capability                            # the capability table
 ```
 
-The adaptation study covers 5 pros × 3 seeds × 4 rounds (`reports/arena2.md`).
-- Mahoraga wins 7% of round 1s and 60% of rounds 3 and 4.
-- Scored against the true opponent at the same skill level, what he learned is worth +23, +47 and then +64 net damage after rounds 1, 2 and 3 (95% CIs exclude 0).
-- Better reflexes alone never help.
-- The boxer, Kade, is the hardest matchup.
+Measured (`reports/arena4.md`, 5 pros × 3 seeds × 4 rounds):
+- Mahoraga wins no round 1, 47% of rounds 2 and 67% of rounds 3 and 4.
+- On fresh rounds against the true opponent, what the fight taught him is worth +24, +44 and +55 net HP after
+  rounds 1, 2 and 3 (all 95% CIs exclude 0). After round 3 he also takes 10 ± 5 less damage per minute.
+- The five styles are told apart from behaviour alone in 60 of 60 rounds.
+- The boxer, Kade, remains the hardest opponent. Reacting to fast punches barely improves: the gain is mostly
+  in attack and timing.
 
 ## Where it stands
 

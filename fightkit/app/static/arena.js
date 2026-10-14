@@ -208,27 +208,60 @@ function makeWheel(color) {
   return holder;
 }
 
-// ====================================================================== fight state
+// ====================================================================== application state
+// One fight at a time. `App.token` identifies it: every asynchronous step captures the token it
+// started under and stops if the token has moved on, so nothing left over from a fight the user
+// walked away from can touch the next one. Timers go through `later` and are cleared on exit.
+const App = { screen: "menu", token: 0, timers: new Set(), loops: 0, leaves: 0 };
 const S = {
-  fighters: [], fight: null, opp: null, nRounds: 4, packets: [], round: null,
+  fighters: [], fight: null, opp: null, nRounds: 4, seed: 1, packets: [], round: null,
   frame: 0, playing: false, speed: 1, cinematic: true, camAngle: 0.6, results: [], hitIdx: 0, ctrIdx: 0,
-  stream: null, bodies: [], bodyIds: [], trails: [], wheel: null, awaitingEnd: false,
-  slow: 0, rate: 1, time: 0, debug: null, lab: false, punch: 0,
+  liveIdx: 0, stream: null, bodies: [], bodyIds: [], trails: [], wheel: null,
+  phase: "idle", // idle | intro | fighting | ended | report
+  slow: 0, rate: 1, time: 0, debug: null, lab: false, punch: 0, paused: false,
 };
+const SCREENS = ["menu", "select", "report"];
+const SIDE = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--side")) || 420;
+
+function later(fn, ms) {
+  const id = setTimeout(() => { App.timers.delete(id); fn(); }, ms);
+  App.timers.add(id);
+  return id;
+}
+// resolves true after `ms` if the fight it belongs to is still the current one, else never
+function wait(ms, tok) { return new Promise((res) => later(() => { if (tok === App.token) res(true); }, ms)); }
+function clearTimers() { for (const id of App.timers) clearTimeout(id); App.timers.clear(); }
+function show(screen) {
+  App.screen = screen;
+  for (const id of SCREENS) $(id).hidden = id !== screen;
+  const inFight = screen === "fight";
+  for (const id of ["hud", "mind", "transport", "topbar"]) $(id).hidden = !inFight;
+  setViewShift(inFight ? SIDE() / 2 : 0);
+}
 
 async function ensureBodies(fighters) {
   const ids = fighters.map((f) => f.id);
   if (ids.join() === S.bodyIds.join() && S.bodies.length) return;
-  S.bodies.forEach((b) => b.dispose()); S.trails.forEach((t) => t.dispose());
-  if (S.wheel) scene.remove(S.wheel);
+  disposeBodies();
   const topo = await loadTopology();
   const data = await Promise.all(ids.map(loadBody));
   S.bodies = fighters.map((f, k) => new Fighter(scene, topo, data[k], { color: f.color }));
   S.bodies.forEach((b, k) => b.material.uniforms.uRivalColor.value.copy(S.bodies[1 - k].color));
   S.trails = fighters.map((f) => new Trails(f.color));
   S.bodyIds = ids;
-  S.wheel = null;
   if (ids[0] === "mahoraga") { S.wheel = makeWheel(new THREE.Color(fighters[0].color)); scene.add(S.wheel); }
+}
+function disposeBodies() {
+  S.bodies.forEach((b) => b.dispose()); S.trails.forEach((t) => t.dispose());
+  if (S.wheel) { scene.remove(S.wheel); S.wheel.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  S.bodies = []; S.trails = []; S.bodyIds = []; S.wheel = null;
+}
+function clearFx() {
+  for (const e of fx) {
+    if (e.pts) { scene.remove(e.pts, e.ring); e.pts.geometry.dispose(); e.ring.geometry.dispose(); }
+    if (e.sprite) { scene.remove(e.sprite); e.sprite.material.map.dispose(); }
+  }
+  fx.length = 0;
 }
 
 function decodeJoints(g) {
@@ -238,58 +271,64 @@ function decodeJoints(g) {
   return new Int16Array(u8.buffer);
 }
 
-// ====================================================================== mind panel
-function bar(v) { return `<div class="bar"><i style="width:${Math.round(clamp01(v) * 100)}%"></i></div>`; }
+// ====================================================================== text for what he learned
+const pct = (x) => (x == null ? "–" : `${Math.round(x * 100)}%`);
+const num = (x, d = 0) => (x == null ? "–" : Number(x).toFixed(d));
+const CLASS_WORDS = { punch_high: "head punches", punch_mid: "body punches", kick_low: "low kicks", kick_mid: "body kicks", kick_high: "high kicks", close: "knees and elbows" };
+const named = (x) => CLASS_WORDS[x] || pretty(x); // a technique family, or a kind of attack not told apart yet
+function liveText(j) {
+  // one line per learning update, filled in from the numbers the update carries
+  if (j.kind === "recognition") return [`Reads <b>${esc(pretty(j.family))}</b> sooner`, `seen ${j.seen}×: told apart ${j.extra_frames} frames after noticing it`];
+  if (j.kind === "defence") return [`<b>${esc(pretty(j.defence))}</b> against ${esc(named(j.against))}: ${j.worth >= 0.5 ? "kept it out" : "did not hold"}`, `belief ${num(j.belief[0], 2)} → ${num(j.belief[1], 2)} after ${j.trials} trial${j.trials === 1 ? "" : "s"}`];
+  if (j.kind === "attack") return [`<b>${esc(pretty(j.strike))}</b> ${j.when === "open" ? "into an opening" : "as an opener"}: ${esc(j.outcome)}`, `belief ${num(j.belief[0], 2)} → ${num(j.belief[1], 2)} after ${j.trials} trials`];
+  if (j.kind === "acquired") return [`New: <b>${esc(pretty(j.technique))}</b>`, `${esc(j.how)} · ${esc(pretty(j.why))}`];
+  return [esc(j.kind), ""];
+}
+
+// ====================================================================== learning log (side panel)
+function gauge(label, value, text) {
+  return `<div class="gauge"><div class="lab"><span>${label}</span><b>${text}</b></div><div class="bar"><i style="width:${Math.round(clamp01(value) * 100)}%"></i></div></div>`;
+}
 function renderMind(p) {
-  const plan = p.plan, mind = p.mind;
-  const sk = plan.skill;
-  $("mSkill").innerHTML = `<div class="skill">
-    <div><b>${sk.level}</b><span>LEVEL</span></div><div><b>${sk.react_frames}f</b><span>REACTION</span></div>
-    <div><b>${Math.round(sk.defence_cap * 100)}%</b><span>DEFENCE</span></div><div><b>${sk.tempo.toFixed(2)}</b><span>TEMPO</span></div></div>`;
-  if (!mind) {
-    $("mInsights").innerHTML = `<div class="empty">First contact. No data on ${esc(S.opp.name)} yet: observing.</div>`;
-    $("mCounters").innerHTML = `<div class="empty">None. Fighting on instinct: ${plan.known.map(pretty).join(", ")}.</div>`;
-    $("mMoves").innerHTML = `<div class="empty">Basic kit only.</div>`;
-    $("mEvo").textContent = "no sparring yet";
-    $("mEyes").textContent = "recognizer ready (41 techniques)";
-    drawEvo(null);
-    return;
-  }
-  $("mInsights").innerHTML = mind.insights.map((x) => `<div class="it ${x.kind}">${esc(x.text)}${bar(x.score)}</div>`).join("") || `<div class="empty">nothing clear yet</div>`;
+  const plan = p.plan;
   const ctr = plan.spec.counters;
   $("mCounters").innerHTML = ctr.length
-    ? ctr.map((c, i) => `<div class="it" data-trig="${esc(c.trigger)}" id="ctr${i}">IF <b>${esc(pretty(c.trigger))}</b> (${c.when}) → ${c.response.map((r) => esc(pretty(r))).join(" › ")}<small>${esc(c.why)}</small></div>`).join("")
-    : `<div class="empty">no rule earned its place in sparring</div>`;
-  const ev = mind.evolution;
-  $("mEvo").textContent = `net dmg vs believed opponent: ${ev.baseline >= 0 ? "+" : ""}${ev.baseline} → ${ev.best >= 0 ? "+" : ""}${ev.best} (${ev.history.length} generations)`;
-  drawEvo(ev.history);
-  const learned = S.packets.filter((q) => q.kind === "mind").flatMap((q) => q.mind.new_moves);
-  $("mMoves").innerHTML = learned.length
-    ? learned.map((m) => `<div class="it opening"><span class="tag new">${m.how.toUpperCase()}</span> <b>${esc(pretty(m.name))}</b><small>${esc(m.why)}</small></div>`).join("")
-    : `<div class="empty">nothing new yet</div>`;
-  $("mEyes").textContent = `recognizer frame accuracy on his moves: ${(mind.eyes_accuracy * 100).toFixed(1)}% · ${mind.moves_seen} moves read`;
+    ? ctr.map((c, i) => `<div class="it" data-trig="${esc(c.trigger)}" id="ctr${i}">IF <b>${esc(pretty(c.trigger))}</b> (${c.when === "start" ? "as it starts" : "as he recovers"}) → ${c.response.map((r) => esc(pretty(r))).join(" › ")}<small>${esc(pretty(c.why))}</small></div>`).join("")
+    : `<div class="empty">None yet. Counter rules are found in imagined sparring between rounds.</div>`;
+  const got = new Set(S.packets.filter((q) => q && q.kind === "mind").flatMap((q) => q.mind.new_moves.map((m) => m.name)));
+  $("mMoves").innerHTML = [...plan.known, ...(plan.defences || [])].map((m) => `<span class="tag ${got.has(m) ? "new" : ""}">${esc(pretty(m))}</span>`).join("");
+  const prev = S.packets.filter((q) => q && q.kind === "mind").at(-1)?.mind;
+  $("mEyes").innerHTML = prev
+    ? `Between rounds the recognizer re-read the round from the bodies: ${(prev.eyes_accuracy * 100).toFixed(1)}% of frames named exactly${prev.eyes_family_accuracy != null ? `, ${(prev.eyes_family_accuracy * 100).toFixed(1)}% in the right family` : ""}; ${prev.moves_seen} moves read.`
+    : "During a round he sees what a fighter standing there would see, a little late. Between rounds the recognizer re-reads the whole round.";
+  $("mLive").innerHTML = `<div class="empty">Nothing yet.</div>`;
+  $("mLiveCount").textContent = "";
+  S.liveIdx = 0; S.liveShown = []; S.gaugeIdx = -2;
+  mindGauges();
 }
-function drawEvo(hist) {
-  const c = $("evoChart"), w = c.clientWidth, h = 90, dpr = window.devicePixelRatio || 1;
-  c.width = w * dpr; c.height = h * dpr;
-  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
-  g.strokeStyle = "rgba(125,249,255,0.12)"; g.lineWidth = 1;
-  for (let y = 0; y <= 4; y++) { g.beginPath(); g.moveTo(0, (y / 4) * (h - 1) + 0.5); g.lineTo(w, (y / 4) * (h - 1) + 0.5); g.stroke(); }
-  if (!hist || !hist.length) return;
-  const vals = hist.flatMap((x) => [x.best, x.mean]);
-  const lo = Math.min(...vals, 0), hi = Math.max(...vals, 1);
-  const X = (i) => 6 + (i / Math.max(hist.length - 1, 1)) * (w - 12), Y = (v) => h - 8 - ((v - lo) / (hi - lo || 1)) * (h - 16);
-  g.strokeStyle = "rgba(255,255,255,0.2)"; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke(); g.setLineDash([]);
-  const line = (key, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); hist.forEach((x, i) => (i ? g.lineTo(X(i), Y(x[key])) : g.moveTo(X(i), Y(x[key])))); g.stroke(); };
-  line("mean", "rgba(125,249,255,0.35)", 1.5);
-  g.shadowColor = "#7df9ff"; g.shadowBlur = 8; line("best", "#7df9ff", 2); g.shadowBlur = 0;
+function mindGauges() {
+  const R = S.round;
+  if (!R || !R.caution) { $("mGauges").innerHTML = ""; return; }
+  const i = Math.min(Math.floor(S.frame / 30), R.caution.length - 1);
+  if (i === S.gaugeIdx && $("mGauges").childElementCount) return; // once a second is enough
+  S.gaugeIdx = i;
+  const know = i >= 0 ? 1 - R.caution[i] : R.plan.knowledge ?? 0;
+  $("mGauges").innerHTML = gauge("KNOWS HIS OPPONENT", know, pct(know)) + gauge("CAUTION", 1 - know, pct(1 - know));
+}
+function mindLive() {
+  const R = S.round, L = R.learned_live || [];
+  let changed = false;
+  while (S.liveIdx < L.length && L[S.liveIdx].t <= S.frame) { S.liveShown.push(L[S.liveIdx++]); changed = true; }
+  if (!changed) return;
+  $("mLiveCount").textContent = `${S.liveShown.length} update${S.liveShown.length === 1 ? "" : "s"}`;
+  $("mLive").innerHTML = S.liveShown.slice(-7).reverse().map((j) => { const [a, b] = liveText(j); return `<div class="it ${j.kind}">${a}<small>${b}</small></div>`; }).join("");
 }
 
 // ====================================================================== timeline
 function drawTimeline() {
   const c = $("timeline"), w = c.clientWidth, h = 34, dpr = window.devicePixelRatio || 1;
-  c.width = w * dpr; c.height = h * dpr;
-  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = h * dpr; }
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const R = S.round; if (!R) return;
   const X = (t) => (t / R.n_frames) * w;
   g.fillStyle = "rgba(255,255,255,0.05)"; g.fillRect(0, h / 2 - 1, w, 2);
@@ -301,6 +340,7 @@ function drawTimeline() {
     g.fillRect(X(hh.t) - 1, up ? h / 2 - len : h / 2, 2, len);
   }
   for (const [t] of R.counters_used || []) { g.fillStyle = "#3dffa8"; g.beginPath(); g.arc(X(t), 4, 2.5, 0, 7); g.fill(); }
+  for (const j of R.learned_live || []) { g.fillStyle = "rgba(255,200,87,0.8)"; g.fillRect(X(j.t), h - 4, 1.5, 4); }
   g.fillStyle = "#fff"; g.fillRect(X(S.frame) - 1, 0, 2, h);
 }
 $("track").addEventListener("click", (e) => {
@@ -315,22 +355,19 @@ async function setRound(p) {
   S.round = p;
   S.stream = decodeStream(p.rig);
   S.debug?.reset(p);
-  const lvl = p.plan?.skill.level ?? 1;
-  S.bodies[0].material.uniforms.uAura.value = S.bodyIds[0] === "mahoraga" ? clamp01((lvl - 1) / 4) * 0.8 : 0;
+  const know = p.plan?.knowledge ?? 0;
+  S.bodies[0].material.uniforms.uAura.value = S.bodyIds[0] === "mahoraga" ? clamp01(know) * 0.8 : 0;
   if (S.wheel) S.wheel.userData.target = S.wheel.userData.turn = ((p.round ?? 1) - 1) * (Math.PI / 4);
   document.documentElement.style.setProperty("--opp", p.fighters[1].color);
   S.frame = 0; S.hitIdx = 0; S.ctrIdx = 0; S.slow = 0;
   S.bodies.forEach((b) => b.resetTrail()); S.trails.forEach((t) => t.reset());
   if (p.kind === "lab") return;
-  $("nameA").textContent = "MAHORAGA"; $("styleA").textContent = lvl > 1 ? "Adapting" : "Beginner";
+  $("nameA").textContent = "MAHORAGA"; $("styleA").textContent = know >= 0.5 ? "Knows his man" : know > 0 ? "Learning" : "First contact";
   $("nameB").textContent = p.fighters[1].name.toUpperCase(); $("styleB").textContent = p.fighters[1].style;
-  $("lvl").textContent = `LV ${lvl}`;
+  $("lvl").textContent = `KNOWS ${Math.round(know * 100)}%`;
   $("roundTxt").textContent = `ROUND ${p.round} / ${p.n_rounds}`;
   renderPips();
   renderMind(p);
-  S.awaitingEnd = true;
-  $("hud").hidden = $("mind").hidden = $("transport").hidden = false;
-  setViewShift(190);
 }
 function renderPips() {
   $("pips").innerHTML = Array.from({ length: S.nRounds }, (_, i) => {
@@ -344,6 +381,7 @@ function seek(f) {
   const hits = R.hits || [], ctr = R.counters_used || [];
   S.hitIdx = hits.findIndex((h) => h.t >= S.frame); if (S.hitIdx < 0) S.hitIdx = hits.length;
   S.ctrIdx = ctr.findIndex((c) => c[0] >= S.frame); if (S.ctrIdx < 0) S.ctrIdx = ctr.length;
+  S.liveIdx = 0; S.liveShown = []; $("mLive").innerHTML = `<div class="empty">Nothing yet.</div>`; $("mLiveCount").textContent = "";
   S.bodies.forEach((b) => b.resetTrail()); S.trails.forEach((t) => t.reset());
   S.slow = 0;
 }
@@ -359,10 +397,17 @@ function hud() {
   const hp = [R.health[0][i], R.health[1][i]];
   $("hpA").style.width = `${Math.max(0, hp[0])}%`; $("hpB").style.width = `${Math.max(0, hp[1])}%`;
   $("hpAtxt").textContent = Math.max(0, Math.round(hp[0])); $("hpBtxt").textContent = Math.max(0, Math.round(hp[1]));
+  if (R.stamina) { $("staA").style.width = `${Math.max(0, R.stamina[0][i])}%`; $("staB").style.width = `${Math.max(0, R.stamina[1][i])}%`; }
+  if (R.affect) {
+    const a = Math.min(Math.floor(S.frame / R.affect.step), R.affect.words[0].length - 1);
+    $("moodA").textContent = R.affect.words[0][a]; $("moodB").textContent = R.affect.words[1][a];
+  }
   const sec = Math.max(0, (R.n_frames - S.frame) / R.fps);
   $("clock").textContent = `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
   const mv = (k) => { const m = currentMove(k); return m && !["idle", "guard"].includes(m) ? `▸ <b>${esc(pretty(m))}</b>` : ""; };
   $("moveA").innerHTML = mv(0); $("moveB").innerHTML = mv(1);
+  mindGauges();
+  mindLive();
 }
 function events() {
   const R = S.round;
@@ -387,20 +432,20 @@ function events() {
   }
   while (S.ctrIdx < ctr.length && ctr[S.ctrIdx][0] <= S.frame) {
     const [, tag] = ctr[S.ctrIdx++];
-    const trig = tag.split(":")[1];
-    $("counterFlash").innerHTML = `◈ COUNTER · read <b>${esc(pretty(trig))}</b>`;
+    const [what, trig] = tag.split(":");
+    $("counterFlash").innerHTML = what === "punish" ? `◈ PUNISHING the recovery of <b>${esc(pretty(trig))}</b>` : `◈ COUNTER · read <b>${esc(pretty(trig))}</b>`;
     $("counterFlash").classList.add("on");
-    setTimeout(() => $("counterFlash").classList.remove("on"), 1300);
-    document.querySelectorAll(`#mCounters .it[data-trig="${CSS.escape(trig)}"]`).forEach((el) => { el.classList.add("fired"); setTimeout(() => el.classList.remove("fired"), 1100); });
+    later(() => $("counterFlash").classList.remove("on"), 1300);
+    document.querySelectorAll(`#mCounters .it[data-trig="${CSS.escape(trig)}"]`).forEach((el) => { el.classList.add("fired"); later(() => el.classList.remove("fired"), 1100); });
     if (S.wheel) S.wheel.userData.target += Math.PI / 4;
   }
 }
 
-function banner(a, b = "", ms = 2200) {
+function banner(a, b = "", ms = 2200, tok = App.token) {
   const el = $("banner");
   el.querySelector(".b1").textContent = a; el.querySelector(".b2").textContent = b;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
-  return sleep(ms);
+  return wait(ms, tok);
 }
 
 // ====================================================================== debug overlay (key K)
@@ -429,7 +474,7 @@ function makeDebug() {
         l.geometry.attributes.position.needsUpdate = true;
       });
     },
-    dispose() { lines.forEach((l) => { scene.remove(l); l.geometry.dispose(); }); },
+    dispose() { lines.forEach((l) => { scene.remove(l); l.geometry.dispose(); l.material.dispose(); }); },
   };
 }
 function toggleDebug() {
@@ -440,7 +485,7 @@ function toggleDebug() {
 
 // ====================================================================== camera
 const camTarget = new THREE.Vector3(0, 1, 0);
-const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _v = new THREE.Vector3();
+const _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _v = new THREE.Vector3(), _want = new THREE.Vector3();
 let manualCam = false;
 function updateCamera(dt) {
   if (!S.bodies.length || manualCam) return;
@@ -453,8 +498,8 @@ function updateCamera(dt) {
   S.camAngle += dt * 0.07;
   const ang = side + 0.6 * Math.sin(S.camAngle);
   const r = (3.25 + sep * 1.0) * (1 - 0.12 * clamp01(S.slow * 2.5));
-  const want = new THREE.Vector3(camTarget.x + Math.cos(ang) * r, 1.15 + 0.22 * Math.sin(S.camAngle * 0.7), camTarget.z + Math.sin(ang) * r);
-  camera.position.lerp(want, Math.min(1, dt * 1.6));
+  _want.set(camTarget.x + Math.cos(ang) * r, 1.15 + 0.22 * Math.sin(S.camAngle * 0.7), camTarget.z + Math.sin(ang) * r);
+  camera.position.lerp(_want, Math.min(1, dt * 1.6));
   if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake *= 0.85; if (shake < 1e-4) shake = 0; }
   camera.lookAt(camTarget);
 }
@@ -465,9 +510,13 @@ $("cam").onclick = () => {
 };
 
 // ====================================================================== main loop
+// One requestAnimationFrame loop for the life of the page. It advances the round clock only while
+// `S.playing`; pausing, leaving and the end of a round all just clear that flag.
 const TIPS = [["l_hand", "l_fist"], ["r_hand", "r_fist"]];
 const _tips = [0, 1, 2, 3].map(() => new THREE.Vector3());
 const _f1 = new THREE.Vector3(), _f2 = new THREE.Vector3(), _hd = new THREE.Vector3(), _up = new THREE.Vector3();
+const _Y = new THREE.Vector3(0, 1, 0), _far = new THREE.Vector3(0, 0, 99), _black = new THREE.Color(0, 0, 0);
+const _rate = { fps: 60, play: 1 }, _widths = [0.035, 0.035, 0.04, 0.04];
 function pose() {
   S.bodies.forEach((b, k) => b.pose(S.stream, k, S.frame));
   S.bodies.forEach((b, k) => {
@@ -475,7 +524,7 @@ function pose() {
     b.material.uniforms.uRivalPos.value.copy(other.bone("spine4", _v));
     if (S.solo) b.material.uniforms.uRivalColor.value.setScalar(0);
     b.extras.forEach((e) => { e.mat.uniforms.uRivalPos.value.copy(_v); e.mat.uniforms.uRivalColor.value.copy(other.color); });
-    if (S.solo && k === 1) { stage.setFighter(k, new THREE.Color(0, 0, 0), _pa.set(0, 0, 99), _pa, _pa); return; }
+    if (S.solo && k === 1) { stage.setFighter(k, _black, _far, _far, _far); return; }
     stage.setFighter(k, b.color, b.bone("pelvis", _pa), b.bone("l_toes", _f1), b.bone("r_toes", _f2));
   });
   if (S.wheel) {
@@ -483,7 +532,7 @@ function pose() {
     b.landmark("head", "head_top", _hd);
     b.direction("head", [0, 1, 0], _up);
     S.wheel.position.copy(_hd).addScaledVector(_up, 0.2);
-    S.wheel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), _up);
+    S.wheel.quaternion.setFromUnitVectors(_Y, _up);
     w.spin.rotation.z = w.turn;
   }
 }
@@ -505,21 +554,25 @@ function loop(now) {
       S.frame += dt * S.round.fps * play;
       if (S.frame >= S.round.n_frames - 1) {
         if (S.lab) seek(0);
-        else { S.frame = S.round.n_frames - 1; S.playing = false; if (S.awaitingEnd) { S.awaitingEnd = false; roundOver(); } }
+        else {
+          // the round clock has run out: stop here. Nothing starts the next round but the user.
+          S.frame = S.round.n_frames - 1; S.playing = false; $("play").textContent = "▶";
+          if (S.phase === "fighting") { S.phase = "ended"; roundOver(App.token); }
+        }
       }
       events();
     }
     pose();
+    _rate.fps = 1 / Math.max(dt, 1e-3); _rate.play = play;
     S.bodies.forEach((b, k) => {
       b.tick(dt, S.time, S.playing, play);
       TIPS.forEach(([bone, pt], i) => b.landmark(bone, pt, _tips[i]));
       b.bone("l_toes", _tips[2]); b.bone("r_toes", _tips[3]);
-      S.trails[k].update(_tips, [0.035, 0.035, 0.04, 0.04], { fps: 1 / Math.max(dt, 1e-3), play }, S.playing);
+      S.trails[k].update(_tips, _widths, _rate, S.playing);
     });
     if (S.wheel) { const w = S.wheel.userData; w.turn += (w.target - w.turn) * Math.min(1, dt * 4); }
     S.debug?.update(S.frame);
-    hud();
-    drawTimeline();
+    if (App.screen === "fight") { hud(); drawTimeline(); }
   }
   stepFx(dt);
   updateCamera(dt);
@@ -527,33 +580,49 @@ function loop(now) {
   composer.render();
   requestAnimationFrame(loop);
 }
+App.loops++;
 requestAnimationFrame(loop);
 
-$("play").onclick = () => { if (!S.round) return; S.playing = !S.playing; $("play").textContent = S.playing ? "❚❚" : "▶"; };
+function setPlaying(on) {
+  if (!S.round || (S.phase !== "fighting" && S.phase !== "replay" && !S.lab)) return;
+  S.playing = on; $("play").textContent = on ? "❚❚" : "▶";
+}
+$("play").onclick = () => setPlaying(!S.playing);
 $("speed").onchange = (e) => (S.speed = +e.target.value);
 window.addEventListener("keydown", (e) => {
-  if (!S.round || /INPUT|SELECT/.test(document.activeElement.tagName)) return;
-  if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+  if (/INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.code === "Escape") {
+    if (!$("confirm").hidden) return closeConfirm(false);
+    if (!$("pause").hidden) return resume();
+    if (App.screen === "fight" && !S.lab) return pause();
+  }
+  if (App.screen !== "fight" || !S.round || !$("pause").hidden || !$("confirm").hidden) return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!S.playing); }
   if (e.code === "ArrowRight") seek(S.frame + 1);
   if (e.code === "ArrowLeft") seek(S.frame - 1);
   if (e.code === "KeyK") toggleDebug();
 });
 
-// ====================================================================== server flow
+// ====================================================================== server
 async function api(url, body) {
   const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
   if (!r.ok) { let m = await r.text(); try { m = JSON.parse(m).detail ?? m; } catch { /* plain */ } throw new Error(m); }
   return r.json();
 }
-async function packet(i, onWait) {
+// Packet `i` of the current fight, polling until it exists. Resolves null if the fight was left.
+async function packet(i, tok, onWait) {
+  const fight = S.fight;
   for (;;) {
-    const st = await api(`/api/arena/${S.fight}/status`);
+    const st = await api(`/api/arena/${fight}/status`);
+    if (tok !== App.token) return null;
     if (st.error) throw new Error(st.error);
     if (st.available > i) break;
+    if (st.done) throw new Error("the fight ended before this round was computed");
     onWait?.(st.stage);
-    await sleep(700);
+    await wait(700, tok);
   }
-  const p = await api(`/api/arena/${S.fight}/packet/${i}`);
+  const p = await api(`/api/arena/${fight}/packet/${i}`);
+  if (tok !== App.token) return null;
   S.packets[i] = p;
   return p;
 }
@@ -561,9 +630,9 @@ function stageText(st) {
   if (!st) return "";
   return {
     fighting: `SIMULATING ROUND ${st.round}…`,
-    watching: "WATCHING THE REPLAY THROUGH HIS EYES (RECOGNIZER)…",
+    watching: "RE-READING THE ROUND THROUGH THE RECOGNIZER…",
     calibrating: "CALIBRATING HIS PICTURE OF THE OPPONENT…",
-    sparring: `SPARRING IN HIS MIND · GENERATION ${st.gen ?? 0}/${st.gens ?? "?"}${st.best != null ? ` · BEST NET ${st.best >= 0 ? "+" : ""}${st.best}` : ""}`,
+    sparring: `IMAGINED SPARRING · GENERATION ${st.gen ?? 0}/${st.gens ?? "?"}${st.best != null ? ` · BEST NET ${st.best >= 0 ? "+" : ""}${st.best}` : ""}`,
     ready: "READY",
   }[st.stage] || st.stage.toUpperCase();
 }
@@ -572,107 +641,275 @@ function stageProgress(st) {
   if (st.stage === "watching") return 0.12;
   if (st.stage === "calibrating") return 0.22;
   if (st.stage === "sparring") return 0.25 + 0.6 * ((st.gen || 0) / (st.gens || 8));
-  if (st.stage === "fighting") return 0.9;
+  if (st.stage === "fighting") return 0.92;
   return 1;
 }
 
+// ====================================================================== fight flow
 async function beginFight() {
-  $("err").hidden = true;
-  $("go").disabled = true;
+  const tok = ++App.token; // from here on, anything started before this call is stale
+  clearTimers();
+  $("selErr").hidden = true; $("go").disabled = true;
   try {
-    S.nRounds = +$("nRounds").value;
-    const { fight } = await api("/api/arena/start", { opponent: S.opp.id, rounds: S.nRounds, seed: +$("seed").value });
-    S.fight = fight; S.packets = []; S.results = [];
+    S.nRounds = +$("nRounds").value; S.seed = +$("seed").value;
     $("loading").hidden = false; $("loadTxt").textContent = "SIMULATING ROUND 1…";
-    const p = await packet(0, (st) => ($("loadTxt").textContent = stageText(st)));
+    const { fight } = await api("/api/arena/start", { opponent: S.opp.id, rounds: S.nRounds, seed: S.seed });
+    if (tok !== App.token) { fetch(`/api/arena/${fight}/stop`, { method: "POST" }); return; }
+    S.fight = fight; S.packets = []; S.results = []; S.lab = false;
+    const p = await packet(0, tok, (st) => ($("loadTxt").textContent = stageText(st)));
+    if (!p) return;
     $("loading").hidden = true;
-    $("start").hidden = true;
-    await playRound(p);
+    await playRound(p, tok);
   } catch (e) {
-    $("loading").hidden = true; $("start").hidden = false;
-    $("err").hidden = false; $("err").textContent = e.message;
-    $("go").disabled = false;
+    if (tok !== App.token) return;
+    $("loading").hidden = true; show("select");
+    $("selErr").hidden = false; $("selErr").textContent = e.message;
+    $("go").disabled = !S.opp;
   }
 }
-async function playRound(p) {
+async function playRound(p, tok) {
+  S.phase = "intro"; S.playing = false; S.paused = false;
   await setRound(p);
-  S.playing = false;
-  await banner(`ROUND ${p.round}`, p.round === 1 ? "MAHORAGA HAS NEVER SEEN THIS STYLE" : `MAHORAGA · LEVEL ${p.plan.skill.level}`, 1900);
-  await banner("FIGHT", "", 900);
-  S.playing = true; $("play").textContent = "❚❚";
+  if (tok !== App.token) return;
+  show("fight");
+  const know = p.plan.knowledge ?? 0;
+  if (!(await banner(`ROUND ${p.round}`, p.round === 1 ? "MAHORAGA HAS NEVER SEEN THIS STYLE" : `HE KNOWS ${Math.round(know * 100)}% OF WHAT THIS OPPONENT THROWS`, 2000, tok))) return;
+  if (!(await banner("FIGHT", "", 900, tok))) return;
+  if (S.paused) return; // paused during the intro: resume() starts it
+  S.phase = "fighting"; setPlaying(true);
 }
-async function roundOver() {
+async function roundOver(tok) {
   const R = S.round, w = R.result.winner;
   S.results[R.round - 1] = w;
   renderPips();
   const ko = R.result.ko != null;
   const title = w === 0 ? (ko ? "K.O. · MAHORAGA" : "MAHORAGA WINS") : w === 1 ? (ko ? `K.O. · ${S.opp.name.split(" ")[0].toUpperCase()}` : "ROUND LOST") : "DRAW";
-  await banner(title, `${Math.max(0, Math.round(R.result.hp[0]))} — ${Math.max(0, Math.round(R.result.hp[1]))}`, 2300);
-  if (R.round >= R.n_rounds) return summary();
-  await adaptScreen(R.round);
+  if (!(await banner(title, `${Math.max(0, Math.round(R.result.hp[0]))} — ${Math.max(0, Math.round(R.result.hp[1]))}`, 2100, tok))) return;
+  await showReport(R, tok);
 }
-async function adaptScreen(k) {
-  const R = S.round, w = R.result.winner;
-  $("adapt").hidden = false;
-  $("next").disabled = true;
-  $("aResult").innerHTML = `ROUND ${k}: <b class="${w === 0 ? "win" : "loss"}">${w === 0 ? "WON" : w === 1 ? "LOST" : "DRAW"}</b> · ${Math.max(0, Math.round(R.result.hp[0]))} vs ${Math.max(0, Math.round(R.result.hp[1]))}`;
-  $("aInsights").innerHTML = ""; $("aPlan").innerHTML = "";
-  const upd = (st) => { $("aStage").textContent = stageText(st); $("aProg").style.width = `${stageProgress(st) * 100}%`; };
-  const mindP = await packet(2 * k - 1, upd);
-  const m = mindP.mind;
-  $("aInsights").innerHTML = m.insights.map((x, i) => `<div class="it ${x.kind}" style="animation-delay:${i * 90}ms">${esc(x.text)}${bar(x.score)}</div>`).join("");
-  const after = m.after, plan = [];
-  m.new_moves.forEach((n) => plan.push(`<div class="it opening"><span class="tag new">${n.how.toUpperCase()}</span> <b>${esc(pretty(n.name))}</b><small>${esc(n.why)}</small></div>`));
-  after.counters.forEach((c) => plan.push(`<div class="it">IF <b>${esc(pretty(c.trigger))}</b> (${c.when}) → ${c.response.map((r) => esc(pretty(r))).join(" › ")}<small>${esc(c.why)}</small></div>`));
-  plan.push(`<div class="it">Range ${after.range[0]} m · aggression ${after.aggression} · reaction ${m.skill.react_frames} frames · defence up to ${Math.round(m.skill.defence_cap * 100)}%<small>imagined sparring: ${m.evolution.baseline >= 0 ? "+" : ""}${m.evolution.baseline} → ${m.evolution.best >= 0 ? "+" : ""}${m.evolution.best} net damage vs his believed opponent</small></div>`);
-  $("aPlan").innerHTML = plan.map((h, i) => h.replace('class="it', `style="animation-delay:${(i + 3) * 120}ms" class="it`)).join("");
-  if (S.wheel) S.wheel.userData.target += Math.PI / 2;
-  const nextP = await packet(2 * k, upd);
-  upd({ stage: "ready" });
-  $("aStage").textContent = "ADAPTATION COMPLETE";
-  $("next").disabled = false;
-  await new Promise((res) => {
-    let n = 12;
-    const tick = setInterval(() => { n--; $("next").textContent = `NEXT ROUND ▸ (${n})`; if (n <= 0) { clearInterval(tick); res(); } }, 1000);
-    $("next").onclick = () => { clearInterval(tick); res(); };
-  });
-  $("next").textContent = "NEXT ROUND ▸";
-  $("adapt").hidden = true;
-  await playRound(nextP);
+
+// ---------------------------------------------------------------------- the post-round report
+const arrow = (now, prev, lowerIsBetter = false, d = 0) => {
+  if (prev == null || now == null) return "";
+  const diff = now - prev;
+  if (Math.abs(diff) < 10 ** -d / 2) return `<small> same</small>`;
+  const better = lowerIsBetter ? diff < 0 : diff > 0;
+  return ` <small class="${better ? "up" : "down"}">${diff > 0 ? "▲" : "▼"} ${Math.abs(diff).toFixed(d)}</small>`;
+};
+function table(head, rows, empty) {
+  if (!rows.length) return `<div class="empty">${empty}</div>`;
+  return `<table><tr>${head.map((h) => `<th class="${h[1] || ""}">${h[0]}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${head[i][1] || ""}">${c}</td>`).join("")}</tr>`).join("")}</table>`;
 }
-function summary() {
-  $("summary").hidden = false;
+const est = (e) => (e ? `${num(e.frames, 0)} <small>(${num(e.lo, 0)}–${num(e.hi, 0)}, n=${e.n})</small>` : "–");
+function renderReport(R) {
+  const r = R.report, m = r.metrics, pv = r.previous, w = R.result.winner;
+  const last = R.round >= R.n_rounds;
+  $("rTitle").textContent = last ? `ROUND ${R.round} REPORT · FIGHT OVER` : `ROUND ${R.round} REPORT`;
+  $("rResult").innerHTML = `Round ${R.round}: <b class="${w === 0 ? "win" : "loss"}">${w === 0 ? "WON" : w === 1 ? "LOST" : "DRAW"}</b> · Mahoraga ${Math.max(0, Math.round(R.result.hp[0]))} HP, ${esc(S.opp.name)} ${Math.max(0, Math.round(R.result.hp[1]))} HP${R.result.ko != null ? " · knockout" : ""}`;
+  $("rHead").innerHTML = r.headline.map((h, i) => `<div class="it ${h.kind}" style="animation-delay:${i * 70}ms">${esc(h.text)} <span class="badge ${h.sure ? "sure" : "unsure"}">${h.sure ? "measured" : "few samples"}</span><small>${esc(h.evidence)}</small></div>`).join("") || `<div class="empty">Too little happened to say anything.</div>`;
+  $("rVs").textContent = pv ? "change from the round before" : "first round: nothing to compare with yet";
+  const P = (k, sub) => (pv ? (sub ? pv[k]?.[sub] : pv[k]) : null);
+  const rows = [
+    ["Health difference at the end", `${m.net_hp > 0 ? "+" : ""}${num(m.net_hp)}${arrow(m.net_hp, P("net_hp"))}`],
+    ["Damage taken per minute", `${num(m.damage_taken_per_min)}${arrow(m.damage_taken_per_min, P("damage_taken_per_min"), true)}`],
+    ["Clean hits taken", `${m.clean_hits_taken}${arrow(m.clean_hits_taken, P("clean_hits_taken"), true)}`],
+    ["Attacks kept out by a defence", `${pct(m.defence_success)} <small>of ${m.attacks_faced} faced</small>${arrow((m.defence_success ?? 0) * 100, pv ? (P("defence_success") ?? 0) * 100 : null)}`],
+    ["… of those he was free to answer", `${pct(m.defence_success_when_free)} <small>${m.attacks_while_committed} came while he was mid-action</small>${arrow((m.defence_success_when_free ?? 0) * 100, pv ? (P("defence_success_when_free") ?? 0) * 100 : null)}`],
+    ["Next attack predicted", m.prediction.made ? `${pct(m.prediction.accuracy)} <small>${m.prediction.right} of ${m.prediction.made}</small>${arrow((m.prediction.accuracy ?? 0) * 100, pv && pv.prediction.made ? pv.prediction.accuracy * 100 : null)}` : `– <small>no pattern to predict from yet</small>`],
+    ["Frames to tell an attack apart", `${num(m.read_frames, 1)}${arrow(m.read_frames, P("read_frames"), true, 1)}`],
+    ["Error of his recovery estimates", m.recovery_error_frames ? `${num(m.recovery_error_frames.mean, 1)} frames <small>n=${m.recovery_error_frames.n}</small>${arrow(m.recovery_error_frames.mean, pv?.recovery_error_frames?.mean, true, 1)}` : "–"],
+    ["Counters into his recovery", m.counters.tried ? `${m.counters.landed} of ${m.counters.tried} landed${arrow((m.counters.success ?? 0) * 100, pv && pv.counters.tried ? pv.counters.success * 100 : null)}` : "none tried"],
+    ["His own strikes landing", `${pct(m.strike_accuracy)} <small>of ${m.strikes_thrown}</small>${arrow((m.strike_accuracy ?? 0) * 100, pv ? (pv.strike_accuracy ?? 0) * 100 : null)}`],
+    ["Throws of a strike that never landed", `${m.repeated_ineffective}${arrow(m.repeated_ineffective, P("repeated_ineffective"), true)}`],
+    ["Damage dealt per stamina spent", `${num(m.damage_per_stamina, 2)}${arrow(m.damage_per_stamina, P("damage_per_stamina"), false, 2)}`],
+    ["Covered before an attack began", m.anticipation.covered ? `${m.anticipation.covered}× <small>an attack came ${m.anticipation.attack_came}×</small>` : "not yet"],
+  ];
+  $("rMetrics").innerHTML = table([["", ""], ["", "n"]], rows, "");
+  $("rAttacks").innerHTML = table(
+    [["Attack"], ["Seen", "n"], ["Read (frames)", "n"], ["To contact", "n"], ["Recovery", "n"], ["Cost", "n"]],
+    r.attacks.map((a) => [`${esc(a.label)} ${a.familiar ? `<span class="badge sure">familiar</span>` : ""}`, `${a.seen} <small>/ ${a.seen_total}</small>`, num(a.read_frames, 0), est(a.startup), est(a.recovery), `${num(a.cost_hp)} HP`]),
+    "He threw nothing in range.");
+  $("rSeq").innerHTML = table([["After"], ["Then"], ["How often", "n"]], r.sequences.map((s) => [esc(s.after), esc(s.then), `${s.seen} of ${s.out_of} <small>${pct(s.probability)}</small>`]), "No sequence seen twice yet.");
+  $("rDefence").innerHTML = table(
+    [["Against"], ["Defence"], ["Kept out", "n"], ["Believed worth", "n"], [""]],
+    r.defence.map((d) => [esc(d.against), esc(d.defence), `${d.kept_out} of ${d.tried}`, d.belief ? `${num(d.belief.worth, 2)} <small>n=${d.belief.trials}</small>` : "–", `<span class="badge ${d.status}">${d.status}</span>`]),
+    "No attack was answered with a defence this round.") + (r.unanswered.length ? `<div class="sub" style="margin-top:8px">Not answered in time: ${r.unanswered.map((u) => `${esc(u.against)} ${u.times}×`).join(", ")}</div>` : "");
+  $("rOpenings").innerHTML = table(
+    [["After his"], ["Recovery window (frames)", "n"], ["Countered", "n"], ["Best"], [""]],
+    r.openings.map((o) => [esc(o.after), est(o.window), o.tried ? `${num(o.landed)} of ${o.tried}` : "not tried", o.best_strike ? esc(o.best_strike) : "–", `<span class="badge ${o.status}">${o.status}</span>`]),
+    "No recovery measured yet.");
+  $("rFailed").innerHTML = table([["What"], ["Tried", "n"], ["Worked", "n"], ["Hit while doing it", "n"]], r.failed.map((f) => [esc(f.what), f.tried, f.landed, f.countered]), "Nothing failed three times or more.");
+  $("rUncertain").innerHTML = r.uncertain.length ? r.uncertain.map((u) => `<div class="sub">· ${esc(u)}</div>`).join("") : `<div class="empty">Nothing stands out.</div>`;
+}
+function renderChanges(m) {
+  const c = m.changes, out = [];
+  c.acquired.forEach((a) => out.push(`<div class="it acquired"><span class="tag new">${esc(a.how.toUpperCase())}</span> <b>${esc(pretty(a.name))}</b> <small>${esc(a.kind)} · ${esc(pretty(a.why))}</small></div>`));
+  c.counters_new.forEach((r) => out.push(`<div class="it">New counter: IF <b>${esc(pretty(r.trigger))}</b> (${r.when === "start" ? "as it starts" : "as he recovers"}) → ${r.response.map((x) => esc(pretty(x))).join(" › ")}<small>${esc(pretty(r.why))}</small></div>`));
+  c.preferences.forEach((p) => out.push(`<div class="it">${p.after > p.before ? "Trusts" : "Trusts less"}: <b>${esc(p.strike)}</b> ${p.when === "open" ? "into an opening" : "as an opener"}<small>believed worth ${num(p.before, 2)} → ${num(p.after, 2)} after ${p.trials} trials</small></div>`));
+  c.plan.forEach((p) => out.push(`<div class="it">Plan: ${esc(p.what)} ${num(p.before, 2)} → ${num(p.after, 2)}</div>`));
+  if (c.sparring) out.push(`<div class="it">Imagined sparring: ${c.sparring.baseline >= 0 ? "+" : ""}${c.sparring.baseline} → ${c.sparring.best >= 0 ? "+" : ""}${c.sparring.best} net damage<small>${esc(c.sparring.note)}; a simulation of his belief, not a result</small></div>`);
+  if (!c.acquired.length && !c.counters_new.length && !c.preferences.length) out.unshift(`<div class="it">Nothing new earned its place this time: the plan stays as it was.</div>`);
+  $("rChanges").innerHTML = out.join("");
+}
+function renderFight() {
   const rounds = S.packets.filter((p) => p && p.kind !== "mind");
-  const wins = S.results.filter((r) => r === 0).length, losses = S.results.filter((r) => r === 1).length;
-  $("sResult").innerHTML = `MAHORAGA <b class="${wins > losses ? "win" : "loss"}">${wins}</b> — <b class="${losses > wins ? "win" : "loss"}">${losses}</b> ${esc(S.opp.name.toUpperCase())}`;
-  const c = $("sChart"), g = c.getContext("2d"), W = c.width, H = c.height;
+  $("rFightBox").hidden = false;
+  const c = $("rChart"), g = c.getContext("2d"), W = c.width, H = c.height;
   g.clearRect(0, 0, W, H);
   const nets = rounds.map((p) => p.result.hp[0] - p.result.hp[1]);
-  const m = Math.max(40, ...nets.map(Math.abs));
+  const mx = Math.max(40, ...nets.map(Math.abs));
   g.strokeStyle = "rgba(255,255,255,0.2)"; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
-  g.font = "12px Bahnschrift, sans-serif"; g.textAlign = "center";
+  g.font = "15px Bahnschrift, sans-serif"; g.textAlign = "center";
   nets.forEach((v, i) => {
-    const x = (i + 0.5) * (W / nets.length), bh = (v / m) * (H / 2 - 22);
+    const x = (i + 0.5) * (W / nets.length), bh = (v / mx) * (H / 2 - 26);
     g.fillStyle = v >= 0 ? MAHORAGA : S.opp.color; g.shadowColor = g.fillStyle; g.shadowBlur = 12;
-    g.fillRect(x - 26, H / 2 - Math.max(bh, 0), 52, Math.abs(bh)); g.shadowBlur = 0;
-    g.fillStyle = "#d9e7f2"; g.fillText(`R${i + 1}  ${v >= 0 ? "+" : ""}${v.toFixed(0)}`, x, v >= 0 ? H / 2 - bh - 6 : H / 2 - bh + 16);
+    g.fillRect(x - 30, H / 2 - Math.max(bh, 0), 60, Math.abs(bh)); g.shadowBlur = 0;
+    g.fillStyle = "#e4eef6"; g.fillText(`R${i + 1}  ${v >= 0 ? "+" : ""}${v.toFixed(0)}`, x, v >= 0 ? H / 2 - bh - 8 : H / 2 - bh + 20);
   });
-  const minds = S.packets.filter((p) => p && p.kind === "mind").map((p) => p.mind);
-  const learned = minds.flatMap((m) => m.new_moves);
-  $("sNotes").innerHTML = [
-    `<div class="it">Health difference at the end of each round (Mahoraga minus opponent): he starts as a beginner and adapts between rounds.</div>`,
-    `<div class="it">Reached level ${rounds.at(-1).plan.skill.level}; reaction ${rounds.at(-1).plan.skill.react_frames} frames; ${rounds.at(-1).plan.spec.counters.length} counter rules in the final round.</div>`,
-    ...learned.map((n) => `<div class="it opening"><span class="tag new">${n.how.toUpperCase()}</span> <b>${esc(pretty(n.name))}</b><small>${esc(n.why)}</small></div>`),
-  ].join("");
+  const wins = S.results.filter((r) => r === 0).length, losses = S.results.filter((r) => r === 1).length;
+  const ms = rounds.map((p) => p.report.metrics);
+  const row = (label, f) => [label, ...ms.map(f)];
+  $("rFight").innerHTML = `<div class="result" style="margin:10px 0">Rounds: Mahoraga <b class="${wins > losses ? "win" : "loss"}">${wins}</b> — <b class="${losses > wins ? "win" : "loss"}">${losses}</b> ${esc(S.opp.name)}</div>` +
+    table([[""], ...ms.map((_, i) => [`R${i + 1}`, "n"])], [
+      row("Health difference", (m) => `${m.net_hp > 0 ? "+" : ""}${num(m.net_hp)}`),
+      row("Damage taken / min", (m) => num(m.damage_taken_per_min)),
+      row("Kept out by a defence", (m) => pct(m.defence_success)),
+      row("… when free to answer", (m) => pct(m.defence_success_when_free)),
+      row("Damage dealt", (m) => num(m.damage_dealt)),
+      row("Next attack predicted", (m) => (m.prediction.made ? pct(m.prediction.accuracy) : "–")),
+      row("Frames to tell apart", (m) => num(m.read_frames, 1)),
+      row("His strikes landing", (m) => pct(m.strike_accuracy)),
+    ], "") + `<div class="sub" style="margin-top:8px">One fight, one opponent, ${ms.length} rounds: read these as what happened here, not as proof. <code>python -m fightkit.arena.evaluate</code> repeats it over opponents and seeds.</div>`;
 }
-$("again").onclick = () => { $("summary").hidden = true; $("start").hidden = false; $("go").disabled = !S.opp; $("hud").hidden = $("mind").hidden = $("transport").hidden = true; setViewShift(0); };
-$("replay").onclick = () => { $("summary").hidden = true; seek(0); S.playing = true; };
+async function showReport(R, tok) {
+  S.phase = "report";
+  renderReport(R);
+  const last = R.round >= R.n_rounds;
+  $("rFightBox").hidden = true;
+  $("rChanges").innerHTML = last ? `<div class="it">The fight is over: nothing left to prepare for.</div>` : `<div class="empty">Working it out…</div>`;
+  $("next").disabled = true;
+  $("next").textContent = last ? "REMATCH ▸" : "BEGIN NEXT ROUND ▸";
+  $("rStage").textContent = ""; $("rProg").style.width = "0%";
+  show("report");
+  $("report").scrollTop = 0;
+  if (last) {
+    renderFight();
+    $("rStage").textContent = "FIGHT OVER"; $("rProg").style.width = "100%";
+    $("next").disabled = false;
+    $("next").onclick = () => { teardown(); beginFight(); };
+    return;
+  }
+  const upd = (st) => { $("rStage").textContent = stageText(st); $("rProg").style.width = `${stageProgress(st) * 100}%`; };
+  try {
+    const mindP = await packet(2 * R.round - 1, tok, upd);
+    if (!mindP) return;
+    renderChanges(mindP.mind);
+    if (S.wheel) S.wheel.userData.target += Math.PI / 2;
+    const nextP = await packet(2 * R.round, tok, upd);
+    if (!nextP) return;
+    // The next round is ready. It starts when the user says so, and not before.
+    $("rStage").textContent = `ROUND ${R.round + 1} IS READY · TAKE YOUR TIME`; $("rProg").style.width = "100%";
+    $("next").disabled = false;
+    $("next").onclick = () => { if (tok !== App.token || $("next").disabled) return; $("next").disabled = true; playRound(nextP, tok); };
+  } catch (e) {
+    if (tok !== App.token) return;
+    $("rStage").textContent = `STOPPED: ${e.message}`;
+  }
+}
+$("replay").onclick = () => { // look at the round again; the report waits
+  if (!S.round) return;
+  S.phase = "replay"; show("fight"); seek(0); setPlaying(true);
+  $("menuBtn").textContent = "◂ BACK TO THE REPORT";
+};
+
+// ====================================================================== navigation
+// Leaving a fight: stop the clock, drop every pending timer and callback, tell the server to stop
+// computing, free the bodies. Nothing of the fight survives.
+function teardown() {
+  App.token++; App.leaves++;
+  clearTimers();
+  S.playing = false; S.phase = "idle"; S.paused = false;
+  if (S.fight) { fetch(`/api/arena/${S.fight}/stop`, { method: "POST", keepalive: true }).catch(() => {}); S.fight = null; }
+  S.round = null; S.stream = null; S.packets = []; S.results = [];
+  S.debug?.dispose(); S.debug = null;
+  clearFx(); disposeBodies();
+  $("banner").classList.remove("show"); $("counterFlash").classList.remove("on");
+  $("loading").hidden = true; $("pause").hidden = true; $("confirm").hidden = true;
+  $("menuBtn").textContent = "☰ MAIN MENU"; $("play").textContent = "▶";
+}
+let confirmDone = null;
+function confirmLeave(text) {
+  return new Promise((res) => { $("cText").textContent = text; $("confirm").hidden = false; confirmDone = res; $("cNo").focus(); });
+}
+function closeConfirm(yes) { $("confirm").hidden = true; const f = confirmDone; confirmDone = null; f?.(yes); }
+$("cYes").onclick = () => closeConfirm(true);
+$("cNo").onclick = () => closeConfirm(false);
+async function toMenu(ask = true) {
+  if (S.phase === "replay") { // from a replay the way back is the report
+    S.playing = false; S.phase = "report"; $("menuBtn").textContent = "☰ MAIN MENU"; show("report"); return;
+  }
+  const live = S.fight && S.phase !== "idle";
+  if (live && ask) {
+    const was = S.playing;
+    S.playing = false;
+    const over = S.round && S.round.round >= S.round.n_rounds && S.phase === "report";
+    const yes = over || (await confirmLeave(S.phase === "report" ? "The fight is not finished. Leaving discards it, with everything Mahoraga has learned in it." : "The round in progress will be discarded, with everything Mahoraga has learned in this fight."));
+    if (!yes) { if (was && S.phase === "fighting" && $("pause").hidden) setPlaying(true); return; }
+  }
+  teardown();
+  show("menu");
+}
+function pause() {
+  if (S.lab || App.screen !== "fight") return;
+  S.paused = true; S.playing = false; $("play").textContent = "▶"; $("pause").hidden = false; $("resume").focus();
+}
+function resume() {
+  $("pause").hidden = true; S.paused = false;
+  if (S.phase === "intro") { S.phase = "fighting"; }
+  if (S.phase === "fighting" || S.phase === "replay") setPlaying(true);
+}
+$("menuBtn").onclick = () => toMenu(true);
+$("pauseBtn").onclick = pause;
+$("resume").onclick = resume;
+$("pMenu").onclick = async () => { $("pause").hidden = true; await toMenu(true); if (S.fight && App.screen === "fight") $("pause").hidden = false; };
+$("restart").onclick = async () => {
+  if (!(await confirmLeave("Restart from round 1? Everything Mahoraga has learned in this fight is discarded."))) return;
+  teardown(); beginFight();
+};
+$("rMenu").onclick = () => toMenu(true);
+$("toSelect").onclick = () => openSelect();
+$("backMenu").onclick = () => show("menu");
+$("toRules").onclick = () => { $("rules").hidden = !$("rules").hidden; };
 $("go").onclick = beginFight;
+
+async function openSelect() {
+  show("select");
+  $("selErr").hidden = true; $("go").disabled = !S.opp;
+  if (S.fighters.length) return;
+  try {
+    const { fighters } = await api("/api/arena/fighters");
+    S.fighters = fighters;
+    const bar = (label, v) => `<span>${label}</span><span class="t"><i style="width:${Math.round(clamp01(v) * 100)}%"></i></span>`;
+    $("cards").innerHTML = fighters.filter((f) => f.id !== "mahoraga").map((f) => `
+      <button class="card" data-id="${f.id}" style="--c:${f.color}">
+        <b>${esc(f.name)}</b><div class="st">${esc(f.style.toUpperCase())}</div>
+        <div class="ab">${esc(f.about)}</div>
+        <div class="tr">${bar("KICKS", f.traits.kicks)}${bar("RANGE", (f.traits.range - 0.8) / 0.5)}${bar("PRESSURE", f.traits.pressure)}${bar("COUNTERS", f.traits.counter)}${bar("LATERAL", f.traits.lateral / 0.4)}${bar("RISK", f.traits.risk)}</div>
+      </button>`).join("");
+    document.querySelectorAll(".card").forEach((el) => (el.onclick = () => {
+      document.querySelectorAll(".card").forEach((x) => x.classList.toggle("on", x === el));
+      S.opp = S.fighters.find((f) => f.id === el.dataset.id);
+      $("go").disabled = false;
+    }));
+  } catch (e) { $("selErr").hidden = false; $("selErr").textContent = e.message; }
+}
+// closing the tab mid-fight also stops the computing
+window.addEventListener("pagehide", () => { if (S.fight) navigator.sendBeacon?.(`/api/arena/${S.fight}/stop`); });
 
 // ====================================================================== move lab and test hooks
 // /arena?lab=jab,cross&fighter=kade&opponent=sombat plays a scripted sequence on a loop.
 async function startLab() {
-  $("start").hidden = true;
+  for (const id of SCREENS) $(id).hidden = true;
   const q = new URLSearchParams({ fighter: QUERY.get("fighter") || "mahoraga", moves: LAB, opponent: QUERY.get("opponent") || "kade", level: QUERY.get("level") || "1" });
   if (QUERY.get("distance")) q.set("distance", QUERY.get("distance"));
   const p = await api(`/api/arena/lab?${q}`);
@@ -683,17 +920,18 @@ async function startLab() {
   if (QUERY.get("solo")) { const o = S.bodies[1]; [o.mesh, ...o.extras.map((e) => e.root)].forEach((m) => (m.visible = false)); o.ghosts.length = 0; S.trails[1].dispose(); S.solo = true; }
   S.playing = true; $("play").textContent = "❚❚";
 }
-// /arena?preview=kade&seed=1 plays round 1 of a matchup on a loop, HUD and all, with no learning.
+// /arena?preview=kade&seed=1 plays round 1 of a matchup on a loop, HUD and all, with no learning step.
 async function startPreview() {
-  $("start").hidden = true;
+  for (const id of SCREENS) $(id).hidden = true;
   $("loading").hidden = false; $("loadTxt").textContent = "SIMULATING ROUND 1…";
   const p = await api(`/api/arena/preview?opponent=${encodeURIComponent(PREVIEW)}&seed=${+(QUERY.get("seed") || 1)}`);
   $("loading").hidden = true;
   S.lab = true;
   S.opp = p.fighters[1];
   S.nRounds = p.n_rounds;
+  S.packets = [p];
   await setRound(p);
-  S.awaitingEnd = false;
+  show("fight"); $("topbar").hidden = true;
   S.playing = true; $("play").textContent = "❚❚";
 }
 window.__arena = {
@@ -701,6 +939,8 @@ window.__arena = {
   seekPause(f) { seek(f); S.playing = false; },
   play(on = true) { S.playing = on; },
   info: () => ({ frame: S.frame, n: S.round?.n_frames, labels: S.round?.labels, error: S.round?.rig?.error_cm, hits: (S.round?.hits || []).map((h) => [h.t, h.attacker, h.tech, h.outcome]), gl: { ...renderer.info.memory, programs: renderer.info.programs?.length, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, fx: fx.length } }),
+  // what the application is doing: used to check the round flow and that leaving leaves nothing behind
+  state: () => ({ screen: App.screen, phase: S.phase, token: App.token, loops: App.loops, timers: App.timers.size, leaves: App.leaves, playing: S.playing, fight: S.fight, round: S.round?.round ?? null, frame: Math.floor(S.frame), bodies: S.bodies.length, nextDisabled: $("next").disabled }),
   // fixed camera for captures: position and target in metres; pass nothing to release it
   cam(pos, target) {
     manualCam = !!pos;
@@ -717,28 +957,19 @@ window.__arena = {
     camera.lookAt(new THREE.Vector3(p.x, height, p.z));
     return { pos: camera.position.toArray(), target: [p.x, height, p.z] };
   },
-  hud(show) { for (const id of ["hud", "mind", "transport"]) $(id).style.visibility = show ? "" : "hidden"; setViewShift(show ? 190 : 0); },
+  hud(on) { for (const id of ["hud", "mind", "transport", "topbar"]) $(id).style.visibility = on ? "" : "hidden"; setViewShift(on ? SIDE() / 2 : 0); },
   debug: toggleDebug,
-  // replay the loaded round as if it were the next one at a given level (exercises the round switch)
-  reround: (level) => setRound({ ...S.round, round: (S.round.round || 1) + 1, plan: { ...S.round.plan, skill: { ...S.round.plan.skill, level } } }).then(() => true),
+  // jump to the last second of the round (to test what happens when the clock runs out)
+  nearEnd() { if (S.round) seek(S.round.n_frames - 20); },
+  // replay the loaded round as if it were the next one (exercises the round switch)
+  reround: (level) => setRound({ ...S.round, round: (S.round.round || 1) + 1, plan: { ...S.round.plan, knowledge: Math.min(1, (level - 1) / 3) } }).then(() => true),
 };
 
-// ====================================================================== start screen
+// ====================================================================== start
 (async () => {
   try {
     if (LAB) return await startLab();
     if (PREVIEW) return await startPreview();
-    const { fighters } = await api("/api/arena/fighters");
-    S.fighters = fighters;
-    $("cards").innerHTML = fighters.filter((f) => f.id !== "mahoraga").map((f) => `
-      <div class="card" data-id="${f.id}" style="--c:${f.color}">
-        <b>${esc(f.name)}</b><div class="st">${esc(f.style.toUpperCase())}</div>
-        <div class="mv">${f.moves.map(pretty).join(" · ")}</div>
-      </div>`).join("");
-    document.querySelectorAll(".card").forEach((el) => (el.onclick = () => {
-      document.querySelectorAll(".card").forEach((x) => x.classList.toggle("on", x === el));
-      S.opp = S.fighters.find((f) => f.id === el.dataset.id);
-      $("go").disabled = false;
-    }));
+    show("menu");
   } catch (e) { $("err").hidden = false; $("err").textContent = e.message; }
 })();

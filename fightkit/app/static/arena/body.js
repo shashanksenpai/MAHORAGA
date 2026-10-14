@@ -125,6 +125,7 @@ export class Fighter {
     const bones = this.names.map(() => new THREE.Bone());
     const skeleton = new THREE.Skeleton(bones);
     const mesh = new THREE.SkinnedMesh(this.geo, material);
+    (this.skinned ??= []).push(mesh); // every skinned mesh owns a bone texture: freed in dispose()
     mesh.bind(skeleton, new THREE.Matrix4());
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
@@ -247,7 +248,11 @@ export class Fighter {
     this.scene.remove(this.mesh);
     for (const e of this.extras) this.scene.remove(e.root);
     for (const g of this.ghosts) this.scene.remove(g.mesh);
+    // the body, its mirror image and its afterimages each have a material and a bone texture
+    for (const m of this.skinned || []) { m.skeleton.dispose(); m.material.dispose(); }
+    this.skinned = [];
     this.geo.dispose();
     this.material.dispose();
+    this.history.length = 0;
   }
 }
