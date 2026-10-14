@@ -43,7 +43,7 @@ def _duel(world, d, a_script, b_script, frames=60):
 def test_every_attack_has_a_geometric_reach_window(world) -> None:
     ts, _, reach, _ = world
     attacks = [t for t in ts if t.damage > 0]
-    assert len(attacks) == 23 and all(reach[t.id][1] > reach[t.id][0] > 0 for t in attacks)
+    assert len(attacks) == 39 and all(reach[t.id][1] > reach[t.id][0] > 0 for t in attacks)
 
 
 def test_out_of_range_strikes_touch_nothing(world) -> None:

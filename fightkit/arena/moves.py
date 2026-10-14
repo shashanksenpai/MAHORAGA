@@ -10,6 +10,7 @@ download; rebuild it only after changing the spec.
 from __future__ import annotations
 
 import argparse
+import copy
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,7 @@ log = get_logger("arena.moves")
 FPS = 30
 _PROPS = (
     "category", "limb", "zone", "trajectory", "frames", "free", "min_recovery", "reach",
-    "damage", "stamina", "defense", "disp", "turn", "novel",
+    "damage", "stamina", "defense", "disp", "turn", "novel", "family",
 )  # fmt: skip
 
 
@@ -79,7 +80,14 @@ def build(spec_path: str = "arena_moves.yaml") -> list[dict[str, Any]]:
     base = {t["name"]: t for t in load_yaml("techniques.yaml")["techniques"]}
     trials: dict[str, np.ndarray] = {}
     out = []
+    built: dict[str, dict[str, Any]] = {}
     for m in spec["moves"]:
+        if "derive" in m or "kick" in m:
+            entry = _compose(m, built)
+            out.append(entry)
+            built[entry["name"]] = entry
+            log.info("%-18s %s", m["name"], entry["source"]["how"])
+            continue
         src = dict(base[m["base"]]) if "base" in m else {}
         entry: dict[str, Any] = {"name": m["name"]}
         for k in _PROPS:
@@ -120,8 +128,48 @@ def build(spec_path: str = "arena_moves.yaml") -> list[dict[str, Any]]:
         elif "motion" in src:
             entry["motion"] = src["motion"]
         out.append(entry)
+        built[entry["name"]] = entry
         log.info("%-18s %s", m["name"], entry.get("source", {}).get("trial", "procedural"))
     return out
+
+
+def _compose(m: dict[str, Any], built: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """A move made of movement primitives (``arena.primitives``): ``derive`` runs operators on a
+    move built earlier in the file, ``kick`` generates a kick from its description."""
+    from fightkit.arena import primitives
+
+    if "kick" in m:
+        entry = primitives.kick(m["name"], **m["kick"])
+        how = {"how": "generated kick", **{k: m["kick"][k] for k in ("leg", "kind", "zone")}}
+    else:
+        d = m["derive"]
+        if d["from"] not in built:
+            raise ValueError(f"{m['name']}: derives from {d['from']!r}, which is not built yet")
+        entry = copy.deepcopy(built[d["from"]])
+        entry.pop("source", None)
+        entry = primitives.apply(entry, d.get("ops", []))
+        entry["name"] = m["name"]
+        entry.setdefault("family", d["from"])
+        ops = [op if isinstance(op, str) else op[0] for op in d.get("ops", [])]
+        how = {"how": "derived", "from": d["from"], "ops": ops}
+    entry.update(m.get("props", {}))
+    entry["source"] = how
+    return _plain(entry)
+
+
+def _plain(x: Any) -> Any:
+    """Numbers as plain Python numbers (rounded), so the file dumps cleanly."""
+    if isinstance(x, dict):
+        return {k: _plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_plain(v) for v in x]
+    if isinstance(x, (bool, str)) or x is None:
+        return x
+    if isinstance(x, (int, np.integer)):
+        return int(x)
+    if isinstance(x, (float, np.floating)):
+        return round(float(x), 4)
+    return x
 
 
 def _aim_weight(tau: float) -> float:

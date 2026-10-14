@@ -61,8 +61,9 @@ def look_of(fighter_id: str) -> dict[str, Any]:
     return load_looks().get(fighter_id, {})
 
 
-def style_of(fighter_id: str, level: int = 1) -> Style:
-    """Stance style; a look with ``style_peak`` moves toward it as the fighter levels up (1..5)."""
+def style_of(fighter_id: str, level: float = 1) -> Style:
+    """Stance style; a look with ``style_peak`` moves toward it as ``level`` goes from 1 to 4.
+    For Mahoraga the level stands for how well he knows his opponent (``session.package``)."""
     lk = look_of(fighter_id)
     base = Style.of(lk.get("style"))
     if "style_peak" not in lk:
@@ -172,12 +173,13 @@ def pack_stream(perfs: list[Performance]) -> dict[str, Any]:
 
 
 def rig_stream(
-    joints: np.ndarray, specs: list, events: list, hits: list, levels: tuple[int, int] = (1, 1),
-    ts=None,
+    joints: np.ndarray, specs: list, events: list, hits: list,
+    levels: tuple[float, float] = (1, 1), ts=None, moods: list | None = None,
 ) -> dict[str, Any]:  # fmt: skip
     """Perform both fighters of a round. ``joints (T, 2, 24, 3)``; ``specs``: two ``FighterSpec``;
     ``events``: each fighter's event list; ``hits``: the round's hits; ``ts``: the technique set
-    the events use (so elbow and knee strikes keep their tips)."""
+    the events use (so elbow and knee strikes keep their tips); ``moods``: per fighter, carriage
+    offsets per frame that express how he is doing (``affect.mood``)."""
     T = joints.shape[0]
     perfs = []
     for k, spec in enumerate(specs):
@@ -192,6 +194,7 @@ def rig_stream(
                 hold=hold_weights(events[k], hits, k, T, events[1 - k]),
                 joint_tips=joint_tip_weights(events[k], body, ts, T) if ts is not None else None,
                 lead="r" if body.southpaw else "l",
+                mood=moods[k] if moods else None,
             )
         )
     out = pack_stream(perfs)

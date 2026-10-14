@@ -5,22 +5,36 @@
 # a lateral circling step; react: frames before an incoming attack is noticed; counter: chance of firing
 # back right after a successful defence.
 # defense: incoming class -> [probability of reacting, {response: weight}]. Classes: punch_high,
-# punch_mid, kick_low, kick_mid, kick_high, close (elbows and knees).
+# punch_mid, kick_low, kick_mid, kick_high, close (elbows and knees). A key `class:trajectory`
+# (e.g. punch_high:hook) is a habit against that path and is looked up first.
 # live: guard rhythm for the renderer (bounce height m, frequency Hz, side-to-side weight shift m).
-version: 1
+# profile: behavioural tendencies (fightkit/arena/fighters.py PROFILE lists every entry and its default):
+#   advance / retreat / lateral: footwork used to close, open and circle ({technique: weight});
+#   inout: chance per quiet moment of a small in-or-out adjustment (a bouncing stance);
+#   feint + feints: chance that an exchange opens with one of the listed feints;
+#   risk: 0 commits only into an opening .. 1 commits whenever he likes;
+#   pressure: 0 holds his ground .. 1 walks the opponent down;
+#   reserve: stamina kept in hand (below it he covers up and recovers);
+#   vary: chance that an exchange is a new combination of his own moves, not a listed one;
+#   crowded + crowd_strikes: what he does when the opponent is inside his range.
+# These are tendencies, not rules: every choice is still drawn at random and must be in reach,
+# affordable and allowed by the engine.
+version: 2
 fighters:
   - id: mahoraga
+    about: >-
+      Starts with four strikes and no idea who he is facing. Watches, measures, and comes back with answers.
     name: Mahoraga
     style: Beginner (adapts)
     color: "#7df9ff"
     body: {height: 1.80, build: 1.0, reach: 1.02, southpaw: false}
-    tempo: 0.92
+    tempo: 1.0
     live: {bounce: 0.008, freq: 1.6, shift: 0.0}
     range: [1.05, 0.30]
     aggression: 0.22
     guard: 0.25
     circle: 0.05
-    react: 13
+    react: 6
     counter: 0.0
     combos:
       - [3, jab]
@@ -36,8 +50,14 @@ fighters:
       kick_high: [0.10, {block_high: 1}]
       close: [0.05, {step_back: 1}]
     resets: {guard: 2, none: 3, step_back: 1}
+    profile: {risk: 0.3, pressure: 0.3, reserve: 25}
 
+  # ---------------------------------------------------------------- boxing
+  # Hands only, at punching range. Combinations of straight punches, hooks and uppercuts to head
+  # and body; head movement (slip, roll, duck) before blocks; circles and pivots off the line.
   - id: kade
+    about: >-
+      Hands only, at punching range. Straight punches, hooks and uppercuts in combination; slips and rolls before he blocks; circles off the line.
     name: Kade "Iron" Marlow
     style: Boxing
     color: "#ff5a36"
@@ -52,23 +72,45 @@ fighters:
     counter: 0.55
     combos:
       - [4, jab cross]
+      - [3, stepping_jab cross]
       - [3, jab jab cross]
       - [3, jab cross lead_hook]
       - [2, lead_hook rear_uppercut]
+      - [2, jab body_cross lead_hook]
       - [2, jab rear_body_hook lead_hook]
       - [2, cross lead_hook cross]
+      - [2, lead_uppercut rear_hook]
+      - [1, lead_body_hook lead_hook]
       - [1, overhand]
       - [2, jab]
     defense:
-      punch_high: [0.65, {slip: 3, duck: 2, block_high: 2, parry: 1}]
+      punch_high: [0.65, {slip: 3, parry: 1, block_high: 2, lean_back: 1}]
+      punch_high:hook: [0.65, {roll: 3, duck: 2, block_high: 2}]
+      punch_high:overhand: [0.6, {roll: 2, duck: 2, block_high: 2}]
       punch_mid: [0.55, {block_body: 3, step_back: 1}]
       kick_low: [0.25, {step_back: 2, low_block: 1}]
       kick_mid: [0.45, {block_body: 2, step_back: 2}]
-      kick_high: [0.55, {duck: 3, block_high: 2}]
+      kick_high: [0.55, {roll: 2, duck: 2, block_high: 2}]
       close: [0.4, {step_back: 2, block_body: 1}]
     resets: {step_back: 2, step_lead: 2, step_rear: 2, guard: 1, none: 1}
+    profile:
+      advance: {step_fwd: 2, hop_fwd: 1}
+      retreat: {step_back: 2, hop_back: 1}
+      feint: 0.15
+      feints: [feint_jab]
+      risk: 0.5
+      pressure: 0.6
+      reserve: 18
+      vary: 0.2
+      crowded: {lateral: 3, retreat: 1, strike: 2}
+      crowd_strikes: [lead_hook, rear_uppercut, lead_body_hook, rear_body_hook]
 
+  # ---------------------------------------------------------------- Muay Thai
+  # Squarer and more patient. Kicks to leg, body and head, the teep to keep distance, knees and
+  # elbows inside. Checks kicks with the shin, frames with a long guard, and comes forward.
   - id: sombat
+    about: >-
+      Patient and square. Kicks to leg, body and head, the teep to keep distance, knees and elbows inside. Checks kicks and walks forward.
     name: Sombat "Siam Blade"
     style: Muay Thai
     color: "#ffb020"
@@ -78,28 +120,47 @@ fighters:
     range: [1.0, 0.18]
     aggression: 0.36
     guard: 0.45
-    circle: 0.15
+    circle: 0.1
     react: 7
     counter: 0.45
     combos:
       - [4, low_kick]
+      - [3, lead_low_kick]
       - [3, jab cross low_kick]
       - [3, teep]
       - [3, mid_kick]
+      - [2, switch_kick]
       - [2, jab high_kick]
       - [2, cross elbow_horizontal]
+      - [2, teep cross]
+      - [2, step_knee]
       - [2, knee_straight]
       - [1, elbow_downward]
+      - [1, lead_low_kick cross mid_kick]
     defense:
-      punch_high: [0.45, {block_high: 3, lean_back: 2, parry: 1}]
+      punch_high: [0.5, {long_guard: 3, block_high: 2, lean_back: 2, parry: 1}]
       punch_mid: [0.45, {block_body: 2, teep: 1}]
       kick_low: [0.7, {shin_check: 4, low_block: 1}]
       kick_mid: [0.6, {shin_check: 3, block_body: 2}]
-      kick_high: [0.55, {block_high: 3, lean_back: 1}]
+      kick_high: [0.55, {block_high: 3, long_guard: 1, lean_back: 1}]
       close: [0.5, {knee_straight: 1, block_body: 2}]
     resets: {step_back: 1, guard: 3, none: 2, step_rear: 1}
+    profile:
+      feint: 0.05
+      feints: [feint_jab]
+      risk: 0.5
+      pressure: 0.8
+      reserve: 15
+      vary: 0.15
+      crowded: {strike: 4, retreat: 1, lateral: 1}
+      crowd_strikes: [knee_straight, elbow_horizontal, elbow_downward, teep]
 
+  # ---------------------------------------------------------------- taekwondo
+  # Side-on and light on his feet, at kicking range. Almost everything is a kick: front leg and
+  # rear leg, turning and spinning. Defends with distance, bouncing in and out.
   - id: hanji
+    about: >-
+      Side-on and light on his feet at kicking range. Front-leg and rear-leg kicks, turning and spinning. Defends by bouncing out of reach.
     name: Han Ji-ho "Tempest"
     style: Taekwondo
     color: "#3d8bff"
@@ -108,85 +169,137 @@ fighters:
     live: {bounce: 0.035, freq: 2.7, shift: 0.0}
     range: [1.2, 0.15]
     aggression: 0.38
-    guard: 0.2
+    guard: 0.15
     circle: 0.25
     react: 6
     counter: 0.5
     combos:
-      - [4, high_kick]
+      - [4, round_kick_high]
+      - [4, lead_round_kick]
       - [3, side_kick]
-      - [3, front_kick]
-      - [2, mid_kick high_kick]
+      - [3, skip_side_kick]
+      - [2, front_kick]
+      - [2, mid_kick round_kick_high]
+      - [2, lead_round_kick round_kick_high]
       - [2, hook_kick]
       - [2, axe_kick]
       - [2, spinning_back_kick]
+      - [1, spin_hook_kick]
       - [1, jab side_kick]
     defense:
-      punch_high: [0.5, {lean_back: 3, step_back: 3, block_high: 1}]
-      punch_mid: [0.5, {step_back: 3, block_body: 1}]
-      kick_low: [0.45, {step_back: 3}]
-      kick_mid: [0.5, {step_back: 2, block_body: 1}]
+      punch_high: [0.5, {lean_back: 3, hop_back: 3, step_back: 1, block_high: 1}]
+      punch_mid: [0.5, {hop_back: 3, block_body: 1}]
+      kick_low: [0.45, {hop_back: 3}]
+      kick_mid: [0.5, {hop_back: 2, block_body: 1}]
       kick_high: [0.5, {lean_back: 2, block_high: 2}]
-      close: [0.6, {step_back: 3}]
-    resets: {step_back: 3, step_lead: 1, step_rear: 1, none: 2}
+      close: [0.6, {step_back: 2, hop_back: 2}]
+    resets: {hop_back: 3, step_lead: 1, step_rear: 1, none: 2}
+    profile:
+      advance: {hop_fwd: 3, step_fwd: 1}
+      retreat: {hop_back: 3, step_back: 1}
+      inout: 0.3
+      risk: 0.7
+      pressure: 0.35
+      reserve: 20
+      vary: 0.2
+      crowded: {retreat: 3, lateral: 2, strike: 2}
+      crowd_strikes: [side_kick, front_kick]
 
+  # ---------------------------------------------------------------- karate
+  # Long, low and still, then one committed entry in a straight line and out again. The reverse
+  # punch and the front kick are the weapons; blocks are followed at once by a counter.
   - id: kurosawa
+    about: >-
+      Long, low and still, then one committed entry in a straight line and out again. Reverse punch and front kick; a block is followed by a counter.
     name: Ren Kurosawa
     style: Karate
     color: "#e8e8e8"
     body: {height: 1.76, build: 0.98, reach: 1.03, southpaw: false}
     tempo: 1.14
     live: {bounce: 0.02, freq: 1.8, shift: 0.0}
-    range: [1.12, 0.12]
+    range: [1.15, 0.12]
     aggression: 0.28
     guard: 0.4
-    circle: 0.1
+    circle: 0.08
     react: 5
     counter: 0.7
     combos:
-      - [4, cross]
-      - [3, jab cross]
-      - [3, front_kick]
-      - [3, mid_kick]
+      - [4, gyaku_zuki]
+      - [3, kizami_zuki gyaku_zuki]
+      - [3, mae_geri]
+      - [2, kizami_zuki]
+      - [2, mae_geri gyaku_zuki]
+      - [2, mid_kick]
       - [2, side_kick]
-      - [2, front_kick cross]
-      - [1, jab mid_kick]
+      - [1, kizami_zuki mid_kick]
+      - [1, jab cross]
     defense:
-      punch_high: [0.6, {parry: 3, block_high: 2, slip: 1}]
-      punch_mid: [0.55, {low_block: 2, block_body: 2}]
-      kick_low: [0.5, {low_block: 3, step_back: 1}]
-      kick_mid: [0.55, {low_block: 3, step_back: 1}]
-      kick_high: [0.5, {block_high: 2, step_back: 2}]
-      close: [0.5, {step_back: 3}]
-    resets: {step_back: 3, guard: 2, none: 1}
+      punch_high: [0.6, {age_uke: 3, parry: 2, hop_back: 2}]
+      punch_mid: [0.55, {soto_uke: 3, low_block: 1, hop_back: 1}]
+      kick_low: [0.5, {low_block: 3, hop_back: 1}]
+      kick_mid: [0.55, {soto_uke: 2, low_block: 2, hop_back: 1}]
+      kick_high: [0.5, {age_uke: 2, hop_back: 2}]
+      close: [0.5, {step_back: 2, hop_back: 2}]
+    resets: {hop_back: 3, step_back: 1, guard: 2, none: 1}
+    profile:
+      advance: {hop_fwd: 2, step_fwd: 1}
+      retreat: {hop_back: 2, step_back: 1}
+      inout: 0.15
+      feint: 0.1
+      feints: [feint_jab]
+      risk: 0.35
+      pressure: 0.3
+      reserve: 25
+      vary: 0.1
+      crowded: {retreat: 3, strike: 1}
+      crowd_strikes: [gyaku_zuki, mae_geri]
 
+  # ---------------------------------------------------------------- MMA
+  # A striker under mixed rules: boxing hands, leg kicks and knees, and the threat of a level
+  # change to draw the hands down before an overhand. No grappling (the arena has no ground).
   - id: vandal
+    about: >-
+      A striker under mixed rules. Boxing hands, leg kicks and knees, and a level change to pull the guard down before the overhand.
     name: Viktor "Vandal" Kross
     style: MMA striker
     color: "#c45cff"
     body: {height: 1.82, build: 1.12, reach: 1.05, southpaw: true}
     tempo: 1.02
     live: {bounce: 0.018, freq: 1.9, shift: 0.02}
-    range: [0.95, 0.15]
+    range: [0.98, 0.15]
     aggression: 0.45
     guard: 0.3
     circle: 0.2
     react: 7
     counter: 0.5
     combos:
-      - [3, superman_punch]
+      - [3, calf_kick]
       - [3, cross rear_hook]
-      - [3, jab overhand]
-      - [3, low_kick]
-      - [2, spinning_backfist]
+      - [3, jab stepping_overhand]
+      - [3, level_change stepping_overhand]
+      - [2, superman_punch]
+      - [2, body_jab overhand]
+      - [2, low_kick]
       - [2, jab cross knee_straight]
+      - [2, jab cross mid_kick]
+      - [2, spinning_backfist]
       - [2, elbow_horizontal]
+      - [1, level_change body_cross]
       - [1, rear_body_hook overhand]
     defense:
-      punch_high: [0.5, {duck: 3, block_high: 2, slip: 1}]
+      punch_high: [0.5, {level_change: 2, duck: 2, block_high: 2, slip: 1}]
       punch_mid: [0.45, {block_body: 2, step_back: 1}]
       kick_low: [0.45, {shin_check: 2, step_back: 1}]
       kick_mid: [0.5, {block_body: 2, step_back: 1}]
       kick_high: [0.5, {duck: 2, block_high: 2}]
       close: [0.5, {block_body: 1, elbow_horizontal: 1}]
     resets: {step_lead: 2, step_rear: 2, guard: 1, none: 2}
+    profile:
+      feint: 0.2
+      feints: [level_change, feint_jab]
+      risk: 0.65
+      pressure: 0.6
+      reserve: 15
+      vary: 0.25
+      crowded: {strike: 3, lateral: 1, retreat: 1}
+      crowd_strikes: [knee_straight, elbow_horizontal, rear_hook]

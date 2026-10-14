@@ -108,3 +108,141 @@ moves:
   - name: knee_straight
     base: knee_straight
     mocap: {trial: "86_06", side: r, limb: knee, peak: 1692, active: 3, max_recovery: 14}
+  # ============================================================ phase 2: composed and generated moves
+  # Built from movement primitives (fightkit/arena/primitives.py), not from recorded clips.
+  #   derive: {from: <move above>, ops: [operator | [operator, {arguments}], ...]}
+  #   kick:   {leg, kind (round|front), zone, frames, damage, stamina, [height, arms, load, hip]}
+  # family: the move a version belongs to (what a fighter who knows the family reads it as).
+  # ------------------------------------------------------------ footwork
+  - name: hop_fwd              # a short quick advance on the balls of the feet
+    props: {category: movement, limb: legs, frames: [2, 5, 3], stamina: 1, disp: [0.22, 0.0]}
+    motion: {template: step, lift: 0.04, dip: -0.015}
+  - name: hop_back
+    props: {category: movement, limb: legs, frames: [2, 5, 3], stamina: 1, disp: [-0.22, 0.0]}
+    motion: {template: step, lift: 0.04, dip: -0.015}
+  # ------------------------------------------------------------ boxing
+  - name: roll                 # bob and weave: under a hook, coming up on the other side
+    props: {category: movement, limb: body, zone: high, frames: [5, 9, 6], stamina: 2,
+            defense: {type: evade, beats: [hook, round, overhand, spin, hook_kick], covers: [high],
+                      reduction: 0.0}}
+    motion:
+      keys:
+        pel: [[0.5, [0.02, -0.12, -0.07]], [1.0, [0.05, -0.25, -0.02]], [1.5, [0.05, -0.24, 0.07]],
+              [2.0, [0.03, -0.12, 0.11]], [2.6, [0.0, -0.02, 0.04]]]
+        lean: [[0.5, 0.3], [1.0, 0.5], [2.0, 0.4]]
+        roll: [[0.5, -0.2], [1.0, -0.05], [1.5, 0.15], [2.0, 0.25]]
+        twist: [[1.0, -0.15], [2.0, 0.2]]
+        head_pitch: [[1.0, -0.25], [2.0, -0.2]]
+        hand_lead: [[1.0, [0.22, 0.2, 0.09]], [2.0, [0.22, 0.2, 0.09]]]
+        hand_rear: [[1.0, [0.25, 0.18, -0.09]], [2.0, [0.25, 0.18, -0.09]]]
+  - name: stepping_jab         # the jab driven in by the lead foot, rear hand on the chin
+    derive: {from: jab, ops: [[lunge, {dist: 0.22}], guard_hand]}
+    props: {damage: 4}
+  - name: feint_jab
+    derive: {from: jab, ops: [feint]}
+  - name: body_cross
+    derive: {from: cross, ops: [level]}
+    props: {family: body_cross}
+  # ------------------------------------------------------------ Muay Thai
+  - name: long_guard           # lead arm out as a frame, rear hand on the temple
+    props: {category: movement, limb: arms, zone: high, frames: [3, 10, 5], stamina: 1,
+            defense: {type: block, beats: [], covers: [high], reduction: 0.6}}
+    motion:
+      keys:
+        hand_lead: [[1, [0.44, 0.13, 0.04]], [2, [0.44, 0.13, 0.04]]]
+        hand_rear: [[1, [0.2, 0.22, -0.07]], [2, [0.2, 0.22, -0.07]]]
+        pole_rear: [[1, [0.3, -1.0, 0.0]], [2, [0.3, -1.0, 0.0]]]
+        lean: [[1, -0.06], [2, -0.06]]
+        head_pitch: [[1, 0.15], [2, 0.15]]
+        pel: [[1, [-0.03, -0.02, 0]], [2, [-0.03, -0.02, 0]]]
+  - name: lead_low_kick        # inside leg kick
+    kick: {leg: lead, kind: round, zone: low, frames: [9, 3, 11], damage: 5, stamina: 3}
+  - name: switch_kick          # the lead foot draws back to load the hips, then the body kick
+    kick: {leg: lead, kind: round, zone: mid, frames: [15, 3, 13], damage: 8, stamina: 5,
+           arms: swing, load: 0.24}
+  - name: step_knee
+    derive: {from: knee_straight, ops: [[lunge, {dist: 0.25}]]}
+    props: {damage: 9}
+  # ------------------------------------------------------------ taekwondo
+  - name: lead_round_kick      # fast front-leg roundhouse to the head
+    kick: {leg: lead, kind: round, zone: high, frames: [12, 3, 13], damage: 7, stamina: 5}
+  - name: round_kick_high      # chambered rear-leg roundhouse, the leg arrives straight
+    kick: {leg: rear, kind: round, zone: high, frames: [14, 3, 16], damage: 11, stamina: 6}
+    props: {family: high_kick}
+  - name: skip_side_kick       # the rear foot skips up, the lead leg thrusts
+    derive: {from: side_kick, ops: [[lunge, {dist: 0.3}]]}
+    props: {damage: 9, stamina: 6}
+  - name: spin_hook_kick       # a full turn, the heel hooks through the head
+    props: {category: kick, limb: rear_leg, zone: high, trajectory: hook_kick, frames: [24, 3, 15],
+            reach: [0.8, 1.5], damage: 12, stamina: 7}
+    motion:
+      keys:
+        hip_yaw: [[0, 0], [0.4, 1.0], [0.8, 2.8], [1.0, 3.6], [2.0, 4.6], [2.5, 5.6], [3, 6.2832]]
+        fyaw_lead: [[0, 0], [0.4, 1.0], [0.8, 2.8], [1.0, 3.6], [2.0, 4.6], [2.5, 5.6], [3, 6.2832]]
+        head_yaw: [[0, 0], [0.4, -0.55], [0.8, -1.54], [1.0, -1.98], [2.0, -2.53], [2.5, -3.08],
+                   [3, -3.4558]]
+        lift_rear: [[0.75, 0.08], [0.93, 0.95], [1.0, 1.28], [2.0, 1.3], [2.5, 0.4], [2.8, 0.03]]
+        off_rear: [[0.75, [0.1, -0.15]], [0.93, [0.7, 0.2]], [1.0, [0.9, 0.08]], [2.0, [0.72, -0.45]],
+                   [2.5, [0.2, -0.1]], [2.8, [0, -0.03]]]
+        lean: [[0.8, 0.15], [1.0, -0.2], [2.0, -0.3], [2.5, 0.0]]
+        roll: [[1.0, 0.2], [2.0, 0.2]]
+        pel: [[0.8, [0, -0.02, 0]], [1.0, [0, 0.05, -0.03]], [2.0, [0, 0.05, -0.03]]]
+        fpitch_rear: [[1.0, -0.5], [2.0, -0.5]]
+  # ------------------------------------------------------------ karate
+  - name: kizami_zuki          # lunging lead punch, the other hand drawn to the hip
+    derive: {from: jab, ops: [[lunge, {dist: 0.3, startup: 1, recovery: 1}], pull_hand,
+                              [sink, {depth: 0.05}]]}
+    props: {damage: 4}
+  - name: gyaku_zuki           # reverse punch to the body from a long, low stance
+    derive: {from: cross, ops: [level, [lunge, {dist: 0.3}], pull_hand, [sink, {depth: 0.06}]]}
+    props: {damage: 8, stamina: 4, family: body_cross}
+  - name: mae_geri             # front snap kick: knee up, out and straight back
+    kick: {leg: rear, kind: front, zone: mid, frames: [10, 2, 10], damage: 6, stamina: 3}
+    props: {family: front_kick}
+  - name: age_uke              # rising block, the other hand at the hip
+    props: {category: movement, limb: lead_hand, zone: high, frames: [4, 8, 6], stamina: 1,
+            defense: {type: block, beats: [], covers: [high], reduction: 0.75}}
+    motion:
+      keys:
+        hand_lead: [[0.6, [0.26, 0.12, 0.02]], [1, [0.27, 0.33, 0.07]], [2, [0.27, 0.33, 0.07]]]
+        pole_lead: [[1, [0.2, -0.3, -1.0]], [2, [0.2, -0.3, -1.0]]]
+        hand_rear: [[1, [0.05, -0.33, 0.05]], [2, [0.05, -0.33, 0.05]]]
+        pole_rear: [[1, [-1.0, -0.35, 0.25]], [2, [-1.0, -0.35, 0.25]]]
+        pel: [[1, [0.0, -0.05, 0]], [2, [0.0, -0.05, 0]]]
+        twist: [[1, 0.15], [2, 0.15]]
+  - name: soto_uke             # forearm block across the body, the other hand at the hip
+    props: {category: movement, limb: lead_hand, zone: mid, frames: [4, 8, 6], stamina: 1,
+            defense: {type: block, beats: [], covers: [mid], reduction: 0.7}}
+    motion:
+      keys:
+        hand_lead: [[0.6, [0.22, 0.1, -0.05]], [1, [0.3, -0.02, 0.16]], [2, [0.3, -0.02, 0.16]]]
+        pole_lead: [[1, [-0.3, -1.0, -0.2]], [2, [-0.3, -1.0, -0.2]]]
+        hand_rear: [[1, [0.05, -0.33, 0.05]], [2, [0.05, -0.33, 0.05]]]
+        pole_rear: [[1, [-1.0, -0.35, 0.25]], [2, [-1.0, -0.35, 0.25]]]
+        pel: [[1, [0.0, -0.06, 0]], [2, [0.0, -0.06, 0]]]
+        twist: [[1, 0.25], [2, 0.25]]
+        hip_yaw: [[1, 0.15], [2, 0.15]]
+  # ------------------------------------------------------------ MMA
+  - name: level_change         # drops under a punch with a half step in, hands reaching low
+    props: {category: movement, limb: legs, zone: high, frames: [4, 7, 7], stamina: 2,
+            disp: [0.16, 0.0],
+            defense: {type: evade, beats: [straight, hook, overhand], covers: [high], reduction: 0.0}}
+    motion:
+      template: step
+      lift: 0.04
+      dip: -0.22
+      keys:
+        lean: [[1.0, 0.42], [2.0, 0.38]]
+        head_pitch: [[1.0, -0.3], [2.0, -0.25]]
+        hand_lead: [[1.0, [0.36, -0.22, 0.06]], [2.0, [0.36, -0.22, 0.06]]]
+        hand_rear: [[1.0, [0.34, -0.26, -0.06]], [2.0, [0.34, -0.26, -0.06]]]
+  - name: calf_kick            # short low round kick below the knee
+    kick: {leg: rear, kind: round, zone: low, height: 0.26, frames: [10, 3, 10], damage: 5,
+           stamina: 3, hip: 0.6, extension: 0.82}
+    props: {family: low_kick}
+  - name: body_jab
+    derive: {from: jab, ops: [level]}
+    props: {family: body_jab}
+  - name: stepping_overhand
+    derive: {from: overhand, ops: [[lunge, {dist: 0.26}]]}
+    props: {damage: 10}

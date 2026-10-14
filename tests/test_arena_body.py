@@ -239,6 +239,16 @@ def test_style_shows_only_while_the_fighter_is_free(clip) -> None:
     assert np.allclose(styled_busy.grip, 1.0) and styled_free.grip.max() < 0.5
     lowered = plain.root[:, 1] - styled_free.root[:, 1]
     assert np.allclose(lowered[:15], style.crouch * fb.body.scale, atol=1e-6)
+    # how a fighter is doing (affect.mood) is carried the same way: shown when free, gone when busy
+    tired = dict(guard_up=np.full(T, -0.07), hunch=np.full(T, 0.11), crouch=np.full(T, 0.02))
+    mood_busy = P.perform(joints, fb, busy=np.ones(T), mood=tired)
+    mood_free = P.perform(joints, fb, busy=np.zeros(T), mood=tired)
+    plain_free = P.perform(joints, fb, busy=np.zeros(T))
+    assert np.allclose(_fk(fb, plain), _fk(fb, mood_busy), atol=1e-9)
+    hands = [IX["l_hand"], IX["r_hand"]]
+    drop = (_fk(fb, plain_free) - _fk(fb, mood_free))[:15, hands, 1]
+    assert drop.min() > 0.04  # tired hands sink, by centimetres
+    assert np.abs(_fk(fb, plain_free) - _fk(fb, mood_free)).max() < 0.2
 
 
 def test_solve_turns_with_the_fighter(clip) -> None:

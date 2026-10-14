@@ -69,6 +69,7 @@ class Technique:
     turn: float
     novel: bool
     motion: dict[str, Any] = field(repr=False, compare=False, default_factory=dict)
+    family: str = ""  # the technique it is a version of (its own name unless the file says so)
 
     @property
     def is_attack(self) -> bool:
@@ -179,6 +180,7 @@ def _validate(raw: dict[str, Any], i: int) -> Technique:
         turn=float(raw.get("turn", 0.0)),
         novel=bool(raw.get("novel", False)),
         motion=motion,
+        family=str(raw.get("family", name)),
     )
 
 

@@ -162,12 +162,15 @@ def _round(opp: str, seed: int, frames: int):
         body = spec.make_body()
         fb = fitted(spec.id, body)
         pf = perform(
-            rm.joints[:, k], fb, opponent=rm.joints[:, 1 - k], style=style_of(spec.id),
+            rm.joints[:, k],
+            fb,
+            opponent=rm.joints[:, 1 - k],
+            style=style_of(spec.id),
             lead="r" if body.southpaw else "l",
             busy=busy_weights(ev[k], ar.hits, k, T, ev[1 - k]),
             hold=hold_weights(ev[k], ar.hits, k, T, ev[1 - k]),
             joint_tips=joint_tip_weights(ev[k], body, s.ts, T),
-        )  # fmt: skip
+        )
         out.append((spec.id, fb, pf))
     return out
 

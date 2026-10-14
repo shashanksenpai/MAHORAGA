@@ -171,7 +171,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--rounds", type=int, default=360)
     ap.add_argument("--workers", type=int, default=3)
     a = ap.parse_args(argv)
-    build(Path(a.out) if a.out else data_path("data/arena_v1"), a.rounds, a.workers)
+    build(Path(a.out) if a.out else data_path("data/arena_v2"), a.rounds, a.workers)
 
 
 if __name__ == "__main__":

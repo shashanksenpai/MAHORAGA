@@ -14,8 +14,13 @@ After every round Mahoraga learns only from what he could perceive:
   beats which attack and which strike punishes which recovery.
 * **Evolution** (``evolve``): a small genetic search over his own spec (combos, counter rules,
   range, aggression, defence choices) scored by net damage against the *believed* opponent.
-* **Growth**: skill caps (reaction time, defence, tempo) rise with experience, he can copy moves
-  that hurt him (imitation) and he composes new technique variants (``compose_variants``).
+* **Growth**: he can copy moves that hurt him (imitation) and he composes new technique variants
+  from movement primitives (``compose_variants``). Nothing about his body grows: his tempo and
+  reaction time are fixed (``_limit``); ``Skill`` only counts the rounds he has fought.
+
+What he learns *during* a round (timing estimates, which defence answers what, what follows what)
+lives in ``mind.Mind``; imagined sparring plays him with a frozen copy of it, so a plan is scored
+with the knowledge he will actually have.
 """
 
 from __future__ import annotations
@@ -28,9 +33,12 @@ from typing import Any
 import numpy as np
 from scipy.ndimage import median_filter
 
+from fightkit.arena import primitives
+from fightkit.arena.capability import Registry
 from fightkit.arena.engine import Act, Arena, compute_reach
 from fightkit.arena.fighters import (
     CLASSES,
+    PROFILE,
     FighterSpec,
     StylePolicy,
     attack_class,
@@ -40,24 +48,30 @@ from fightkit.arena.fighters import (
     Counter as Rule,
 )
 from fightkit.arena.geometry import PoseTable
-from fightkit.core.channels import CHANNELS
 from fightkit.core.skeleton import Body
 from fightkit.core.techniques import Technique, TechniqueSet, _validate
 from fightkit.gen.synthesize import Event, synthesize
 from fightkit.gen.validate import bone_length_drift, hyperextension_mask
 
 __all__ = [
+    "Cancelled",
+    "Evaluator",
     "Knowledge",
     "Observation",
     "OpponentModel",
     "Skill",
+    "calibrate",
     "compose_variants",
     "evolve",
+    "extend",
     "observe",
+    "round_stats",
 ]
 
-DEFENCES = ("slip", "duck", "lean_back", "block_high", "block_body", "low_block", "shin_check",
-            "step_back", "parry")  # fmt: skip
+DEFENCES = (
+    "slip", "duck", "lean_back", "block_high", "block_body", "low_block", "shin_check",
+    "step_back", "parry", "roll", "long_guard", "age_uke", "soto_uke", "hop_back",
+)  # fmt: skip
 
 
 # ----------------------------------------------------------------------------- perception
@@ -82,6 +96,7 @@ class Observation:
     taken: list[dict[str, Any]]  # hits he felt: t, damage, seen_as
     frames: int
     eyes_accuracy: float  # frame accuracy of the recognizer on the opponent (scored vs truth)
+    seen_ids: np.ndarray | None = None  # (T,) technique id his eyes read on every frame
 
 
 def observe(arena: Arena, motion, recognizer, me: int = 0) -> Observation:
@@ -151,7 +166,7 @@ def observe(arena: Arena, motion, recognizer, me: int = 0) -> Observation:
         taken.append(
             dict(t=h.t, damage=h.damage, outcome=h.outcome, seen_as=m["name"] if m else None)
         )
-    return Observation(moves, my_attacks, taken, T, acc)
+    return Observation(moves, my_attacks, taken, T, acc, np.asarray(pred["tech"]))
 
 
 CLASS_WORDS = {
@@ -325,44 +340,22 @@ class OpponentModel:
 
 
 # ----------------------------------------------------------------------------- skill
+MAX_COUNTERS = 6
+MAX_COMBOS = 10
+
+
 @dataclass
 class Skill:
-    """Fundamentals that improve with experience (level = rounds fought + 1)."""
+    """How much Mahoraga has fought: the level is the number of rounds behind him plus one.
+
+    It is a label. It changes nothing about his body or his odds: what he can do in a round comes
+    from what he has learned (``mind.Mind``, his spec), never from the level.
+    """
 
     level: int = 1
 
-    # per level: 1 is the beginner, 5+ is a seasoned fighter (the pros react in 5-7 frames)
-    _REACT = (13, 10, 8, 6, 5)
-    _DEF = (0.15, 0.35, 0.55, 0.7, 0.8)
-    _TEMPO = (0.92, 0.98, 1.03, 1.07, 1.1)
-
-    def _at(self, table: tuple) -> float:
-        return table[min(self.level, len(table)) - 1]
-
-    @property
-    def react(self) -> int:
-        return int(self._at(self._REACT))
-
-    @property
-    def defence_cap(self) -> float:
-        return float(self._at(self._DEF))
-
-    @property
-    def tempo(self) -> float:
-        return float(self._at(self._TEMPO))
-
-    @property
-    def max_counters(self) -> int:
-        return min(6, 2 * (self.level - 1))
-
     def describe(self) -> dict[str, Any]:
-        return dict(
-            level=self.level,
-            react_frames=self.react,
-            defence_cap=round(self.defence_cap, 2),
-            tempo=round(self.tempo, 2),
-            counter_slots=self.max_counters,
-        )
+        return dict(level=self.level)
 
 
 # ----------------------------------------------------------------------------- imagined sparring
@@ -424,14 +417,11 @@ class _Plan:
 
 
 # ----------------------------------------------------------------------------- new techniques
-def _keys(t: Technique) -> dict[str, list]:
-    return copy.deepcopy(t.motion.get("keys", {}))
-
-
 def _raw(t: Technique) -> dict[str, Any]:
     d = dict(name=t.name, category=t.category, limb=t.limb, zone=t.zone, trajectory=t.trajectory,
              frames=[t.startup, t.active, t.recovery], reach=list(t.reach), damage=t.damage,
-             stamina=t.stamina, min_recovery=t.min_recovery, motion={"keys": _keys(t)})  # fmt: skip
+             stamina=t.stamina, min_recovery=t.min_recovery, family=t.family or t.name,
+             motion={"keys": copy.deepcopy(t.motion.get("keys", {}))})  # fmt: skip
     if t.defense:
         d["defense"] = t.defense
     return d
@@ -454,56 +444,30 @@ def _clean(ts: TechniqueSet, raw: dict[str, Any]) -> bool:
     )
 
 
+VARIANTS = {"step": "stepping_{}", "body": "body_{}", "feint": "feint_{}"}
+
+
 def compose_variants(ts: TechniqueSet, base: str, kind: str) -> dict[str, Any] | None:
-    """A new technique derived from ``base``: ``step`` (steps in while striking: longer reach),
-    ``body`` (same strike aimed at the body) or ``feint`` (the wind-up only, to draw a reaction)."""
+    """A new technique made from ``base`` with a movement primitive (``arena.primitives``):
+    ``step`` (driven in by a step: longer reach), ``body`` (the same strike aimed at the body) or
+    ``feint`` (the wind-up only, to draw a reaction). None if the primitive does not apply to
+    ``base``, the result exists already, or it does not pass the motion checks."""
     t = ts[base]
     raw = _raw(t)
-    keys = raw["motion"]["keys"]
-    role = "lead" if t.limb.startswith("lead") else "rear"
-    if kind == "step" and t.category in ("punch", "elbow") and not np.any(t.disp):
-        # a lead-foot step drives the strike in; the rear foot follows after contact
-        raw["name"] = f"stepping_{base}"
-        raw["disp"] = [0.24, 0.0]
-        raw["stamina"] = t.stamina + 1
-        s, a, r = raw["frames"]
-        raw["frames"] = [s + 2, a, r + 2]
-        keys["w_root"] = [[0, 0], [0.1, 0.0], [1.0, 0.75], [2.2, 1.0], [3, 1]]
-        keys["w_lead"] = [[0, 0], [0.12, 0.0], [0.7, 1.0], [3, 1]]
-        keys["lift_lead"] = [[0, 0], [0.05, 0.0], [0.4, 0.06], [0.78, 0.0], [3, 0]]
-        keys["w_rear"] = [[0, 0], [1.05, 0.0], [2.2, 1.0], [3, 1]]
-        keys["lift_rear"] = [[0, 0], [0.98, 0.0], [1.6, 0.05], [2.28, 0.0], [3, 0]]
-    elif kind == "body" and t.category == "punch" and t.zone == "high":
-        raw["name"] = f"body_{base}"
-        raw["zone"] = "mid"
-        ch = f"hand_{role}"
-        if ch not in keys:
+    try:
+        if kind == "step" and t.category in ("punch", "elbow"):
+            raw = primitives.lunge(raw)
+        elif kind == "body":
+            raw = primitives.level(raw)
+        elif kind == "feint":
+            raw = primitives.feint(raw)
+        else:
             return None
-        for kf in keys[ch]:
-            w = 1.0 if 1.0 <= kf[0] <= 2.0 else max(0.0, 1 - abs(kf[0] - 1.5) / 1.5)
-            v = list(kf[1])
-            v[1] = round(float(v[1] - 0.32 * w), 4)
-            kf[1] = v
-        keys["pel"] = [
-            [0.6, [0.0, -0.06, 0.0]],
-            [1.0, [0.04, -0.12, 0.0]],
-            [2.0, [0.04, -0.12, 0.0]],
-        ]
-        keys["lean"] = [[1.0, 0.25], [2.0, 0.25]]
-    elif kind == "feint" and t.damage > 0:
-        raw["name"] = f"feint_{base}"
-        raw["damage"] = 0.01  # looks like an attack, never lands
-        raw["stamina"] = 1
-        s, a, r = raw["frames"]
-        # the first 60% of the wind-up at the original speed, then straight back to guard
-        raw["frames"] = [max(2, round(0.6 * s)), 1, max(4, round(0.6 * s))]
-        for name, kf in list(keys.items()):
-            rest = CHANNELS[name].rest_array
-            early = [[round(tau / 0.6 * 0.95, 4), v] for tau, v in kf if tau <= 0.6]
-            back = [2.4, rest.tolist() if len(rest) > 1 else float(rest[0])]
-            keys[name] = early + [back] if early else [back]
-    else:
+    except ValueError:
         return None
+    raw["name"] = VARIANTS[kind].format(base)
+    if kind == "body":
+        raw["family"] = raw["name"]
     if raw["name"] in ts or not _clean(ts, raw):
         return None
     return raw
@@ -523,61 +487,96 @@ def extend(ts: TechniqueSet, table: PoseTable, reach: dict, raws: list[dict[str,
 
 # ----------------------------------------------------------------------------- evaluation
 _POOL: dict[str, Any] = {}
+# The reward a plan is selected on in imagined sparring: damage dealt minus this many times the
+# damage taken. Above 1, a plan cannot buy offence with his own health at par: a fighter who wins
+# 60-50 while taking every shot is not the one to keep.
+TAKEN_WEIGHT = 1.5
 
 
 def _sim(
-    spec: FighterSpec, opp: FighterSpec, ts, table, reach, s: int, frames: int
+    spec: FighterSpec, opp: FighterSpec, ts, table, reach, s: int, frames: int, mind=None, reg=None
 ) -> dict[str, float]:
-    """One imagined round; returns net damage and the statistics used to calibrate beliefs."""
+    """One imagined round; returns net damage and the statistics used to calibrate beliefs.
+
+    With a ``mind``, the first fighter is Mahoraga as he really plays (``AdaptivePolicy`` on a
+    frozen copy of what he knows); without one he is a plain style, as the opponent always is.
+    """
     rng = np.random.default_rng(s)
     d0 = float(rng.uniform(1.4, 1.9))
     fa = make_fighter(spec, (0.0, 0.0), 0.0)
     fb = make_fighter(opp, (d0, 0.0), np.pi)
-    pol = [
-        StylePolicy(spec, np.random.default_rng([s, 1])),
-        StylePolicy(opp, np.random.default_rng([s, 2])),
-    ]
+    if mind is not None:
+        from fightkit.arena.mind import AdaptivePolicy
+
+        first = AdaptivePolicy(spec, np.random.default_rng([s, 1]), mind.snapshot(), reg)
+    else:
+        first = StylePolicy(spec, np.random.default_rng([s, 1]))
+    pol = [first, StylePolicy(opp, np.random.default_rng([s, 2]))]
     ar = Arena(ts, table, [fa, fb], pol, reach=reach).run(frames)
     mine = [e for e in ar.f[0].events if ts[e.tech].damage > 0]
     theirs = [e for e in ar.f[1].events if ts[e.tech].damage > 0]
     landed = sum(1 for h in ar.hits if h.attacker == 0 and h.outcome == "hit")
+    dealt, taken = 100 - ar.f[1].hp, 100 - ar.f[0].hp
     return dict(
-        net=(100 - ar.f[1].hp) - (100 - ar.f[0].hp),
+        net=dealt - taken,
+        value=dealt - TAKEN_WEIGHT * taken,  # what a plan is selected on
         opp_rate=len(theirs) / (ar.t / 30),
         my_land=landed / max(len(mine), 1),
     )
 
 
-def _pool_init(techs, table, reach) -> None:
-    _POOL.update(ts=TechniqueSet(techs), table=table, reach=reach)
+def _pool_init(techs, table, reach, mind) -> None:
+    ts = TechniqueSet(techs)
+    reg = Registry(ts, reach, check=False) if mind is not None else None
+    _POOL.update(ts=ts, table=table, reach=reach, mind=mind, reg=reg)
 
 
 def _pool_job(args) -> dict[str, float]:
     spec, opp, s, frames = args
-    return _sim(spec, opp, _POOL["ts"], _POOL["table"], _POOL["reach"], s, frames)
+    return _sim(spec, opp, _POOL["ts"], _POOL["table"], _POOL["reach"], s, frames,
+                _POOL["mind"], _POOL["reg"])  # fmt: skip
 
 
 class Evaluator:
-    """Runs imagined rounds, in worker processes when ``workers`` > 1."""
+    """Runs imagined rounds, in worker processes when ``workers`` > 1.
 
-    def __init__(self, ts: TechniqueSet, table: PoseTable, reach: dict, workers: int = 1):
+    ``mind``: what Mahoraga knows (a frozen copy plays him in every imagined round). ``stop``: a
+    callable that turns true when the fight has been abandoned; pending rounds are then dropped.
+    """
+
+    def __init__(
+        self, ts: TechniqueSet, table: PoseTable, reach: dict, workers: int = 1, mind=None,
+        stop=None,
+    ):  # fmt: skip
         self.ts, self.table, self.reach = ts, table, reach
+        self.mind = mind.snapshot() if mind is not None else None
+        self.reg = Registry(ts, reach, check=False) if mind is not None else None
+        self.stop = stop
         self.ex = None
         if workers > 1:
             from concurrent.futures import ProcessPoolExecutor
 
             self.ex = ProcessPoolExecutor(
-                workers, initializer=_pool_init, initargs=(list(ts), table, reach)
+                workers, initializer=_pool_init, initargs=(list(ts), table, reach, self.mind)
             )
 
     def run(self, jobs: list[tuple[FighterSpec, FighterSpec, int, int]]) -> list[dict[str, float]]:
+        if self.stop is not None and self.stop():
+            raise Cancelled()
         if self.ex is None:
-            return [_sim(a, b, self.ts, self.table, self.reach, s, f) for a, b, s, f in jobs]
+            return [
+                _sim(a, b, self.ts, self.table, self.reach, s, f, self.mind, self.reg)
+                for a, b, s, f in jobs
+            ]
         return list(self.ex.map(_pool_job, jobs, chunksize=2))
 
     def close(self) -> None:
         if self.ex is not None:
-            self.ex.shutdown()
+            self.ex.shutdown(cancel_futures=True)
+
+
+class Cancelled(RuntimeError):
+    """The fight was abandoned while Mahoraga was still learning."""
 
 
 def _fitness(spec: FighterSpec, opp: FighterSpec, ts, table, reach, seeds, frames: int) -> float:
@@ -638,15 +637,21 @@ class EvoResult:
     candidates: list[dict[str, Any]]
 
 
-def _limit(spec: FighterSpec, skill: Skill) -> FighterSpec:
+def _limit(spec: FighterSpec, body: FighterSpec) -> FighterSpec:
+    """Keep a candidate plan inside what Mahoraga is: ``body`` gives his tempo and reaction time,
+    which no plan may change, and the tactical numbers stay in sane ranges."""
     s = spec
-    s.react = skill.react
-    s.tempo = skill.tempo
-    s.defense = {k: (float(min(p, skill.defence_cap)), r) for k, (p, r) in s.defense.items()}
-    s.counters = s.counters[: skill.max_counters]
-    s.combos = s.combos[:8]
+    s.react = body.react
+    s.tempo = body.tempo
+    s.defense = {k: (float(np.clip(p, 0.0, 0.9)), r) for k, (p, r) in s.defense.items()}
+    s.counters = s.counters[:MAX_COUNTERS]
+    s.combos = s.combos[:MAX_COMBOS]
     s.aggression = float(np.clip(s.aggression, 0.1, 0.6))
     s.range = (float(np.clip(s.range[0], 0.7, 1.6)), float(np.clip(s.range[1], 0.08, 0.35)))
+    for key, (lo, hi) in (("risk", (0.1, 0.9)), ("pressure", (0.0, 1.0)), ("reserve", (8.0, 40.0)),
+                          ("vary", (0.0, 0.5))):  # fmt: skip
+        if key in s.profile:
+            s.profile[key] = float(np.clip(s.profile[key], lo, hi))
     return s
 
 
@@ -675,12 +680,14 @@ def candidate_rules(
         if dv > 0.3:
             follow = max(strikes, key=lambda s: know.punish_value(attack, s, r_med))
             why = f"{best_def} beats {attack} in sparring ({dv:.0%} avoided)"
-            rules.append((dv * n, Rule(attack, "start", [best_def, follow], 0.85, why)))
+            fam = ts[attack].family or attack
+            rules.append((dv * n, Rule(fam, "start", [best_def, follow], 0.85, why)))
         pv = {s: know.punish_value(attack, s, r_med) for s in strikes}
         s_best = max(pv, key=pv.get)
         if pv[s_best] > 0:
             why = f"{s_best} punishes {attack} recovery ({pv[s_best]:.1f} dmg)"
-            rules.append((pv[s_best] * n / 4, Rule(attack, "recovery", [s_best], 0.9, why)))
+            fam = ts[attack].family or attack
+            rules.append((pv[s_best] * n / 4, Rule(fam, "recovery", [s_best], 0.9, why)))
     for combo, n in model.combos.most_common(6):
         if len(combo) < 2 or n < 2 or any(c not in ts for c in combo[:2]):
             continue
@@ -693,7 +700,9 @@ def candidate_rules(
         follow = max(strikes, key=lambda s: know.punish_value(b.name, s, r_med))
         why = f"read {a.name} > {b.name} (seen {n}x): {d_best} the {b.name}, then {follow}"
         weight = n * 1.5 * max(know.defence_value(b.name, d_best), 0.2)
-        rules.append((weight, Rule(a.name, "start", [d_best, follow], 0.85, why, delay)))
+        rules.append(
+            (weight, Rule(a.family or a.name, "start", [d_best, follow], 0.85, why, delay))
+        )
     rules.sort(key=lambda x: -x[0])
     return [r for _, r in rules]
 
@@ -713,6 +722,7 @@ def evolve(
     workers: int = 3,
     progress=None,
     ev: Evaluator | None = None,
+    stop=None,
 ) -> EvoResult:
     """Genetic search over Mahoraga's spec against the believed opponent.
 
@@ -722,12 +732,12 @@ def evolve(
     """
     ts = know.ts
     rng = np.random.default_rng(seed)
-    rules = candidate_rules(model, know, moves, skill.react)
+    rules = candidate_rules(model, know, moves, spec.react)
     strikes = [m for m in moves if ts[m].damage > 0]
     seen_combos = [list(c) for c, n in model.combos.most_common(8) if all(x in moves for x in c)]
     own = ev is None
     ev = ev or Evaluator(ts, know.table, know.reach, workers)
-    base = _limit(spec.copy(), skill)
+    base = _limit(spec.copy(), spec)
 
     def mutate(s: FighterSpec) -> FighterSpec:
         s = s.copy()
@@ -767,20 +777,11 @@ def evolve(
                 s.guard = float(np.clip(s.guard + rng.normal(0, 0.08), 0.05, 0.7))
                 s.circle = float(np.clip(s.circle + rng.normal(0, 0.06), 0.0, 0.5))
                 s.counter = float(np.clip(s.counter + rng.normal(0, 0.1), 0.0, 0.8))
-            else:  # defence: answer each class with what works in sparring against his attacks
-                cls = str(rng.choice(CLASSES))
-                p, resp = s.defense.get(cls, (0.1, {"block_high": 1.0}))
-                fav = [
-                    a
-                    for a, _ in model.attacks.most_common()
-                    if a in ts and attack_class(ts[a]) == cls
-                ]
-                if fav:
-                    best = max(DEFENCES, key=lambda d: know.defence_value(fav[0], d))
-                    resp = dict(resp)
-                    resp[best] = resp.get(best, 0) + 2.0
-                s.defense[cls] = (p + float(rng.uniform(0.05, 0.25)), resp)
-        return _limit(s, skill)
+            else:  # temperament: how much he risks, presses, keeps in reserve and varies
+                key = str(rng.choice(["risk", "pressure", "reserve", "vary"]))
+                step = {"risk": 0.1, "pressure": 0.12, "reserve": 4.0, "vary": 0.08}[key]
+                s.profile[key] = float(s.profile.get(key, PROFILE[key]) + rng.normal(0, step))
+        return _limit(s, spec)
 
     score: dict[int, list[float]] = {}
     population = [base] + [mutate(base) for _ in range(pop - 1)]
@@ -790,8 +791,10 @@ def evolve(
         for g in range(gens):
             seeds = [int(seed) * 1000 + g * 10 + k for k in range(eval_seeds)]
             res = ev.run([(s, belief, sd, frames) for s in population for sd in seeds])
+            if stop is not None and stop():
+                raise Cancelled()
             for i, s in enumerate(population):
-                nets = [r["net"] for r in res[i * eval_seeds : (i + 1) * eval_seeds]]
+                nets = [r["value"] for r in res[i * eval_seeds : (i + 1) * eval_seeds]]
                 score.setdefault(id(s), []).extend(nets)
             if g == 0:
                 baseline = float(np.mean(score[id(base)]))
@@ -812,6 +815,7 @@ def evolve(
         if own:
             ev.close()
     cands = []
+    best.counters = [r for r in best.counters if all(x in ts for x in r.response)]
     for r in rules[:8]:
         wait = f", wait {r.delay}f" if r.delay >= 3 else ""
         cands.append(

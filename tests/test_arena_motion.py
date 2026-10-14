@@ -150,7 +150,10 @@ def test_blend_never_unwinds_a_completed_spin() -> None:
 
 def test_arena_move_file_loads_with_mocap_sources_and_clean_motion() -> None:
     ts = load_techniques("arena_techniques.yaml")
-    assert len(ts) == 41 and ts.names[0] == "idle"
+    # ids are list positions: the first 41 are the phase 1 arena moves, in their old order
+    assert len(ts) == 64 and ts.names[0] == "idle" and ts.names[40] == "knee_straight"
+    assert ts.names[41] == "hop_fwd" and ts["gyaku_zuki"].family == "body_cross"
+    assert ts["jab"].family == "jab" and ts["stepping_jab"].family == "jab"
     for name in (
         "jab",
         "cross",

@@ -389,6 +389,7 @@ def perform(
     joint_tips: dict[str, np.ndarray] | None = None,
     lead: str = "l",
     detail: bool = True,
+    mood: dict[str, np.ndarray] | None = None,
 ) -> Performance:
     """Solve the rig for one fighter.
 
@@ -401,11 +402,23 @@ def perform(
     has it (otherwise elbows and knees sit where anatomy wants them and a foot in the air hangs
     relaxed). Without ``joint_tips`` every held frame counts as a kick's frame for both feet.
     ``lead``: anatomical side of the lead hand and foot. ``detail=False`` copies the
-    engine's pose with no added anatomy (tests and debugging).
+    engine's pose with no added anatomy (tests and debugging). ``mood``: per-frame offsets
+    ``(T,)`` added to the style's carriage (``crouch``, ``hunch``, ``chin``, ``sway``,
+    ``shoulder_lift``, and ``guard_up`` / ``guard_in`` for both hands; ``affect.mood``): they
+    express how the fighter is doing and fade out with the style whenever he is busy.
     """
     j = np.array(joints, dtype=np.float64)
     T = len(j)
     st = style or Style()
+    md = mood or {}
+
+    def carried(name: str, base: float = 0.0) -> np.ndarray:
+        """A carriage value per frame: the style's own plus the mood's offset."""
+        return base + np.asarray(md.get(name, 0.0), dtype=np.float64) * np.ones(T)
+
+    crouch, hunch, chin = (carried(n, getattr(st, n)) for n in ("crouch", "hunch", "chin"))
+    sway, lift_sh = carried("sway", st.sway), carried("shoulder_lift", st.shoulder_lift)
+    guard_shift = np.stack([carried("guard_in"), carried("guard_up"), np.zeros(T)], 1)
     s = fb.body.scale
     free = (1.0 - np.clip(busy, 0, 1)) if busy is not None else np.ones(T)
     free = free if detail else np.zeros(T)
@@ -461,7 +474,7 @@ def perform(
             tilt += amount * 0.40 * fwd  # a front kick tucks the pelvis under
         roll = _box(roll, 5)
         tilt = _box(tilt, 5) + free * st.hip_tilt
-        roll += free * st.sway * np.sin(2 * np.pi * 0.55 * np.arange(T) / FPS)
+        roll += free * sway * np.sin(2 * np.pi * 0.55 * np.arange(T) / FPS)
         q_p = q_mul(q_pg, q_mul(q_axis(X, roll), q_axis(Z, tilt)))
         only = np.stack(
             [planted[:, 0] * (1 - planted[:, 1]), planted[:, 1] * (1 - planted[:, 0])], 1
@@ -469,20 +482,20 @@ def perform(
         for k, sd in enumerate(sides):  # the standing hip stays where it is
             h_off = off(f"{sd}_thigh1", "pelvis")
             p_pel -= only[:, k : k + 1] * (q_rot(q_p, h_off) - q_rot(q_pg, h_off))
-        p_pel[:, 1] -= free * st.crouch * s
+        p_pel[:, 1] -= free * crouch * s
     q[:, idx["pelvis"]] = q_p
 
     # ---- spine: bend low, twist high, then re-aim the column at the engine's neck base
     q_c = q_cg
     if detail:
         yaw = free * st.square * (1.0 if lead == "l" else -1.0)
-        q_c = q_mul(q_mul(q_axis(UP, yaw), q_c), q_axis(Z, -free * st.hunch))
+        q_c = q_mul(q_mul(q_axis(UP, yaw), q_c), q_axis(Z, -free * hunch))
     rel = q_mul(q_conj(q_p), q_c)
     twist = q_norm(rel * np.array([0.0, 1.0, 0.0, 1.0]) + np.array([0.0, 0.0, 0.0, 1e-12]))
     swing = q_mul(rel, q_conj(twist))
     for name, b, tw in zip(_TRUNK, _BEND, _TWIST, strict=True):
         q[:, idx[name]] = q_mul(q_p, q_mul(q_slerp(ident, swing, b), q_slerp(ident, twist, tw)))
-    drop = np.stack([np.zeros(T), -free * st.crouch * s, np.zeros(T)], 1)
+    drop = np.stack([np.zeros(T), -free * crouch * s, np.zeros(T)], 1)
     neck_goal = g("neck") + drop
 
     def trunk_fk() -> dict[str, np.ndarray]:
@@ -509,7 +522,7 @@ def perform(
         look = _unit(np.asarray(opponent, dtype=np.float64)[:, J["head"]] - head_goal)
         loc = q_rot(q_conj(q_neck), look)  # in the neck's frame: x forward, y up, z right
         yaw = np.clip(np.arctan2(loc[:, 2], loc[:, 0]), -1.05, 1.05) * st.eyes
-        pit = np.clip(np.arcsin(np.clip(loc[:, 1], -1, 1)), -0.5, 0.45) * st.eyes - free * st.chin
+        pit = np.clip(np.arcsin(np.clip(loc[:, 1], -1, 1)), -0.5, 0.45) * st.eyes - free * chin
         q_head = q_mul(q_neck, q_mul(q_axis(UP, -_box(yaw, 5)), q_axis(Z, _box(pit, 5))))
     for name, share in (("neck1", 0.1), ("neck2", 0.3), ("neck3", 0.6), ("head", 1.0)):
         q[:, idx[name]] = q_slerp(q_neck, q_head, share)
@@ -544,8 +557,12 @@ def perform(
             guard = g(f"{sd}_shoulder") + q_rot(q_pg, g_off)
             high = _smooth((wrist[:, 1] - head_goal[:, 1] - 0.04 * s) / (0.22 * s))
             wrist = wrist + (0.85 * _box(high, 3) * (1.0 - held))[:, None] * (guard - wrist)
-            h = np.array(st.lead_hand if sd == lead else st.rear_hand) * s
-            wrist = wrist + free[:, None] * (f0 * h[0] + UP * h[1] + right * (h[2] * sgn)) + drop
+            h = (np.array(st.lead_hand if sd == lead else st.rear_hand) + guard_shift) * s
+            wrist = (
+                wrist
+                + free[:, None] * (f0 * h[:, :1] + UP * h[:, 1:2] + right * (h[:, 2:] * sgn))
+                + drop
+            )
             pole = pole + free[:, None] * st.elbows * 0.05 * right * sgn
 
         p_clav = pos["chest"] + q_rot(q_chest, off(f"{sd}_clavicle", "chest"))
@@ -584,7 +601,7 @@ def perform(
             fwd_amt = 0.035 * _smooth((ext - 0.72) / 0.25)
             fwd_amt = fwd_amt + np.maximum(dist - ARM_REACH * (l1 + l2), 0.0)
             up_amt = 0.03 * _smooth((reach[:, 1:2] / (l1 + l2) + 0.05) / 0.6)
-            want = _unit(reach) * fwd_amt + UP * (up_amt + (free * st.shoulder_lift)[:, None])
+            want = _unit(reach) * fwd_amt + UP * (up_amt + (free * lift_sh)[:, None])
             n_w = np.linalg.norm(want, axis=-1, keepdims=True)
             want = want * np.minimum(1.0, 0.075 / np.maximum(n_w, 1e-9))
             arm0 = q_rot(q_chest, c_sh + c_arm)  # collarbone head to shoulder joint, at rest
@@ -596,9 +613,13 @@ def perform(
             S = p_clav + q_rot(q_clav, c_sh) + q_rot(q_sh, c_arm)
         pole = _unit(pole)
         if detail:
-            own = 1.0  # 0 while this elbow is itself the striking tip (it stays the engine's)
-            if f"{sd}_elbow" in tips:
-                own = 1.0 - np.maximum(tips[f"{sd}_elbow"], _box(tips[f"{sd}_elbow"], 5))
+            # 0 while this arm is striking: its elbow stays the engine's, so the fist or elbow that
+            # lands is carried exactly as the engine scored it
+            own = np.ones(T)
+            for part in ("elbow", "fist"):
+                if f"{sd}_{part}" in tips:
+                    w_arm = tips[f"{sd}_{part}"]
+                    own = np.minimum(own, 1.0 - np.maximum(w_arm, _box(w_arm, 5)))
             # a tightly folded arm says little about where its elbow points (the engine aims it in
             # the stance's frame, which the trunk has turned away from): there the elbow hangs
             # where a folded arm's does, below, behind and outside the shoulder

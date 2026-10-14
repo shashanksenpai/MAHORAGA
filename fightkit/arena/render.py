@@ -25,7 +25,7 @@ from fightkit.gen.synthesize import Motion, synthesize, two_bone_ik
 __all__ = ["RoundMotion", "contact_clamp", "penetration", "round_motion"]
 
 BLEND = 4
-ITERS = 4
+ITERS = 8  # per limb and frame: at 4 a fast recovering fist could be left 3 cm inside the target
 # (root, mid, tip, end) joints and the radius of each of the three segments
 _CHAINS = [
     (("l_shoulder", "l_elbow", "l_wrist", "l_hand"), (0.05, 0.045, 0.05), "arm"),

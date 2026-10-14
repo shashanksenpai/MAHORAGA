@@ -13,6 +13,17 @@ opponent's capsules during its active window:
 
 Steps are shortened so the two stance centres never come closer than ``min_gap``; a landed hit
 interrupts the defender with a hit reaction (``hit_head``, ``hit_body``, ``stagger``).
+
+An action is a small state machine: startup, active, recovery, then free. What may cut it short
+is explicit (``Arena.interruptible``): a hit always does; the fighter himself may leave a stance
+hold (idle, guard) or let go of a block, and nothing else. How long the recovery lasts depends
+on what the strike met (``Rules.recovery_*``): one that touches nothing takes longer to bring
+home than one that lands. Stamina is spent by every action, comes back at a fixed rate, and a
+tired fighter is slower (``Rules.tired_tempo``) and hits less hard.
+
+Policies choose actions when their fighter is free (``act``). Two optional hooks let a policy
+follow the fight more closely: ``watch(arena, me)`` is called every frame (observation only), and
+``interrupt(arena, me)`` every frame the fighter stands in a hold he may leave.
 """
 
 from __future__ import annotations
@@ -37,6 +48,9 @@ from fightkit.gen.synthesize import Event, plan
 
 __all__ = ["Act", "Arena", "Fighter", "Hit", "Policy", "Rules", "compute_reach"]
 
+# what a struck part of the body is called in a technique's covers list
+_ZONE_OF = {"head": "high", "body": "mid", "legs": "low"}
+
 
 @dataclass(frozen=True)
 class Rules:
@@ -46,16 +60,24 @@ class Rules:
     min_gap: float = 0.62  # stance centres never closer than this
     min_feet: float = 0.28  # nor any two feet (orthodox vs southpaw lead feet share a line)
     max_gap: float = 4.5
-    damage_scale: float = 1.0
+    damage_scale: float = 0.62
     zone_mult: tuple[float, float, float] = (1.15, 1.0, 0.85)  # head, body, legs
     counter_mult: float = 1.2
     punish_mult: float = 1.15
-    guard_block: float = 0.55  # damage absorbed by a passive guard (arms in the way)
+    guard_block: float = 0.35  # damage absorbed by arms that are merely in the way (no block up)
     check_return: float = 0.3
     parry_stun: int = 8
     stamina_regen: float = 0.18
     stagger_damage: float = 9.0  # a hit at least this big staggers the defender back
     ko_frames: int = 30
+    # recovery frames are scaled by what the strike met (1 = the technique's own recovery)
+    recovery_whiff: float = 1.25  # touched nothing: the limb travels further and comes back late
+    recovery_hit: float = 0.9  # stopped on the target
+    recovery_blocked: float = 1.0
+    recovery_checked: float = 1.15
+    # below ``tired_at`` stamina a fighter slows, down to ``tired_tempo`` of his tempo at zero
+    tired_at: float = 40.0
+    tired_tempo: float = 0.85
 
 
 @dataclass(frozen=True)
@@ -66,6 +88,7 @@ class Act:
     hold: int | None = None
     dist: float = 1.0
     tag: str = ""
+    tempo: float = 1.0  # speed of this one action relative to the fighter's own (unpractised: < 1)
 
 
 class Policy(Protocol):
@@ -111,6 +134,7 @@ class Fighter:
     tags: list[str] = field(default_factory=list)
     prev_tip: np.ndarray | None = None
     dealt: float = 0.0
+    spent: float = 0.0  # stamina spent so far this round
 
     @property
     def southpaw(self) -> bool:
@@ -179,6 +203,9 @@ class Arena:
         self.end_t: int | None = None
         self.track_c = []  # per frame (2, 2)
         self.track_hp = []  # per frame (2,)
+        self.track_stamina = []  # per frame (2,)
+        self._watch = [getattr(p, "watch", None) for p in policies]
+        self._interrupt = [getattr(p, "interrupt", None) for p in policies]
         self._ids = {n: i for i, n in enumerate(ts.names)}
 
     # ------------------------------------------------------------------ queries
@@ -215,14 +242,22 @@ class Arena:
         return self.reach.get(self._ids[name], (0.0, 0.0))
 
     # ------------------------------------------------------------------ actions
-    def _phases(self, f: Fighter, tech: Technique, hold: int | None) -> tuple[int, int, int]:
+    def tempo_of(self, f: Fighter) -> float:
+        """The fighter's speed now: his own tempo, less when his stamina is low."""
+        fresh = float(np.clip(f.stamina / self.r.tired_at, 0.0, 1.0))
+        return f.tempo * (self.r.tired_tempo + (1.0 - self.r.tired_tempo) * fresh)
+
+    def _phases(
+        self, f: Fighter, tech: Technique, hold: int | None, tempo: float = 1.0
+    ) -> tuple[int, int, int]:
         if tech.free:
             dur = int(hold if hold is not None else (16 if tech.name == "guard" else 8))
             dur = max(dur, 3)
             return tech.phase_frames(dur)
-        s = max(2, round(tech.startup / f.tempo))
-        a = max(1, round(tech.active / f.tempo))
-        r = max(2, round(tech.recovery / f.tempo))
+        k = self.tempo_of(f) * float(np.clip(tempo, 0.6, 1.0))
+        s = max(2, round(tech.startup / k))
+        a = max(1, round(tech.active / f.tempo))  # the strike itself is as fast as ever
+        r = max(2, round(tech.recovery / k))
         return s, a, r
 
     def _steer(self, i: int, tech: Technique, dist: float, dur: int) -> float:
@@ -292,12 +327,57 @@ class Arena:
         tech = self.ts[name]
         return self.free(i) and (tech.damage <= 0 or self.f[i].stamina >= tech.stamina)
 
+    def interruptible(self, i: int) -> bool:
+        """May fighter ``i`` himself leave what he is doing this frame?
+
+        Two kinds of action are holds he can let go of: a stance hold (idle or guard) once it has
+        run for a frame, and a block once it is up (past its startup). Everything else, strikes,
+        steps and evasions, is committed until it ends. Never while stunned.
+        """
+        f = self.f[i]
+        if f.tech is None or self.t >= f.start + f.dur or self.t < f.stun_until:
+            return False
+        if self.ko is not None:
+            return False
+        if f.tech.free:
+            return self.t > f.start
+        d = f.tech.defense
+        return bool(d) and d.get("type") == "block" and self.t >= f.start + f.phases[0]
+
+    def can_leave(self, i: int, name: str) -> bool:
+        """Can fighter ``i`` drop a stance hold for ``name`` right now (stamina permitting)?"""
+        tech = self.ts[name]
+        return self.interruptible(i) and (tech.damage <= 0 or self.f[i].stamina >= tech.stamina)
+
+    def _set_recovery(self, i: int, scale: float) -> None:
+        """Rescale the recovery of fighter ``i``'s strike once it is known what it met.
+
+        Only the recovery's length changes: the frames already played keep their place on the
+        technique clock, so nothing shown so far moves, and the stance still ends where planned.
+        """
+        f = self.f[i]
+        tech = f.tech
+        if tech is None or tech.free or abs(scale - 1.0) < 1e-9 or f.path_c is None:
+            return
+        s, a, r = f.phases
+        r2 = max(2, round(r * scale), self.t - f.start - s - a + 1)
+        if r2 == r:
+            return
+        params = dict(f.params)
+        params["phases"] = [s, a, r2]
+        dur = s + a + r2
+        c0, psi0 = f.path_c[0], float(f.path_psi[0])
+        pl = plan([Event(tech.name, 0, dur, dict(params))], f.body, dur, tuple(c0), psi0, self.ts)
+        f.phases, f.dur, f.params = (s, a, r2), dur, params
+        f.path_c, f.path_psi = pl.c_root, pl.psi
+        f.events[-1] = Event(tech.name, f.start, dur, params)
+
     def begin(self, i: int, act: Act, force: bool = False) -> bool:
         if not force and not self.can_start(i, act.name):
             return False
         f = self.f[i]
         tech = self.ts[act.name]
-        ph = self._phases(f, tech, act.hold)
+        ph = self._phases(f, tech, act.hold, act.tempo)
         dur = sum(ph)
         # free moves (idle, guard) derive their phases from the duration, as the synthesizer does
         params: dict[str, Any] = {} if tech.free else {"phases": list(ph)}
@@ -315,6 +395,7 @@ class Arena:
         f.hit_done = False
         f.prev_tip = None
         f.stamina -= tech.stamina
+        f.spent += tech.stamina
         f.events.append(Event(tech.name, self.t, dur, params))
         f.tags.append(act.tag)
         return True
@@ -387,6 +468,7 @@ class Arena:
             if ph == 3 and not f.hit_done:
                 f.hit_done = True
                 self.whiffs.append((self.t, i, tech.name))
+                self._set_recovery(i, self.r.recovery_whiff)
             return
         dpose = self.pose(1 - i)
         tg = target_capsules(dpose, o.body)
@@ -424,7 +506,12 @@ class Arena:
             if defense and defense.get("type") == "check" and kind == "legs":
                 outcome, dmg = "checked", dmg * (1 - defense.get("reduction", 0.8))
                 f.hp -= tech.damage * self.r.check_return
-            elif defense and defense.get("type") == "block" and kind in defense.get("covers", []):
+            elif (
+                defense
+                and defense.get("type") == "block"
+                and _ZONE_OF[kind] in defense.get("covers", [])
+            ):
+                # an active block over the target takes the strike even if it slips past the arms
                 outcome, dmg = "blocked", dmg * (1 - defense.get("reduction", 0.5))
             elif dt is not None and dt.damage > 0 and dph in (1, 2):
                 dmg *= self.r.counter_mult
@@ -439,6 +526,8 @@ class Arena:
         self.hits.append(
             Hit(self.t, i, tech.name, outcome, kind, round(float(dmg), 3), pt, dname, dph, f.tag)
         )
+        scale = {"hit": self.r.recovery_hit, "checked": self.r.recovery_checked}
+        self._set_recovery(i, scale.get(outcome, self.r.recovery_blocked))
         if dmg <= 0:
             return
         o.hp -= dmg
@@ -479,12 +568,21 @@ class Arena:
                     self.begin(i, Act("idle", hold=3))
             elif f.tech is None:
                 self.begin(i, Act("idle", hold=max(3, f.stun_until - self.t)), force=True)
+            elif self._interrupt[i] is not None and self.interruptible(i):
+                act = self._interrupt[i](self, i)
+                if act is not None and self.can_leave(i, act.name):
+                    self._cut(i)
+                    self.begin(i, act, force=True)
         for i in (0, 1):
             self._strike(i)
         for f in self.f:
             f.stamina = min(100.0, f.stamina + self.r.stamina_regen)
         self.track_c.append(np.stack([self._now_c(0), self._now_c(1)]))
         self.track_hp.append([self.f[0].hp, self.f[1].hp])
+        self.track_stamina.append([self.f[0].stamina, self.f[1].stamina])
+        for i in (0, 1):
+            if self._watch[i] is not None:
+                self._watch[i](self, i)
         if self.ko is None and min(f.hp for f in self.f) <= 0:
             self.ko = self.t
         self.t += 1
